@@ -1,11 +1,8 @@
 /* Misión Tercero — service worker sencillo para jugar offline (PWA). */
-const CACHE = 'mision-tercero-v1';
+const CACHE = 'mision-tercero-v2';
 const FILES = [
   'index.html', 'css/styles.css',
-  'js/app.js', 'js/data.js',
-  'js/games/meteoritos.js', 'js/games/memory-english.js', 'js/games/clasifica.js',
-  'js/games/cofre.js', 'js/games/sumas-restas.js', 'js/games/quiz.js',
-  'js/games/valencia.js', 'js/games/english-words.js',
+  'js/app.js', 'js/games/zorro.js', 'js/games/zorro-draw.js',
   'manifest.json'
 ];
 self.addEventListener('install', e => {

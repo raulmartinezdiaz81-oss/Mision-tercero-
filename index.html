@@ -1,109 +1,273 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="es">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Misión Tercero — Juegos de 3º de Primaria</title>
-<meta name="description" content="Misión Tercero: juegos educativos para cualquier niño o niña de 3º de Primaria. Matemáticas, Lengua, English, Valencià y Conocimiento del Medio, con misiones, estrellas y retos.">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="data:,">
+<title>Misión Tercero — Tercero de primaria</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b1026">
-<link rel="stylesheet" href="css/styles.css">
+
 </head>
 <body>
-<div class="stars" aria-hidden="true"></div>
-<div class="shooting" aria-hidden="true"></div>
 
-<header class="hero">
-  <div class="hero-text">
-    <p class="eyebrow">🚀 MISIÓN · 3º DE PRIMARIA · 2030</p>
-    <h1>Misión <span>Tercero</span></h1>
-    <p class="subtitle">Aprende jugando: 5 mundos, 25 misiones y juegos que enganchan. Sin nombre propio, para cualquier niño o niña de tercero.</p>
-    <div class="hero-stats">
-      <div class="stat"><strong id="totalStars">0</strong><span>⭐ estrellas</span></div>
-      <div class="stat"><strong id="totalMissions">0/25</strong><span>misiones</span></div>
-      <div class="stat"><strong id="totalPoints">0</strong><span>puntos</span></div>
+<header class="topbar">
+  <div class="wrap topbar-in">
+    <div class="brand"><span class="star-badge" aria-hidden="true">★</span> Misión Tercero</div>
+    <nav class="navlinks" aria-label="Secciones">
+      <a href="#mundos">Mundos</a>
+      <button type="button" data-open-level="mates" data-mission="0">Jugar con el zorro</button>
+      <a href="#estructura">Estructura</a>
+      <a href="#plan">Plan</a>
+    </nav>
+    <div class="hud" id="hud" aria-label="Estrellas ganadas">
+      <span class="hud-star">★ <span id="hudStars">0</span></span>
+      <small>Nivel <span id="hudLevel">1</span></small>
     </div>
-    <div class="hero-actions">
-      <button class="btn primary" id="btnContinue">▶ Seguir la misión</button>
-      <button class="btn ghost" id="btnSound">🔊 Sonido: sí</button>
-    </div>
-    <p class="level-line">Nivel <strong id="levelName">Explorador novato</strong> · <span id="levelBarText"></span></p>
-    <div class="level-bar"><div id="levelBar"></div></div>
-  </div>
-  <div class="hero-mascot" aria-hidden="true">
-    <div class="portal-ring"></div>
-    <div class="fox">🦊</div>
-    <p class="mascot-say">¡Hola, explorador! Elige un mundo y a por las estrellas. ⭐</p>
   </div>
 </header>
 
-<main>
-  <section class="map-section">
-    <h2>🗺️ Mapa de mundos</h2>
-    <p class="section-sub">Toca un mundo para ver sus misiones. Completa una misión para ganar estrellas.</p>
-    <div class="worlds" id="worlds"></div>
+<div class="hero">
+  <div class="hero-card">
+    <span class="cloud c1" aria-hidden="true"></span>
+    <span class="cloud c2" aria-hidden="true"></span>
+    <span class="cloud c3" aria-hidden="true"></span>
+    <span class="hill h1" aria-hidden="true"></span>
+    <span class="hill h3" aria-hidden="true"></span>
+    <span class="hill h2" aria-hidden="true"></span>
+    <div class="hero-grid">
+      <div>
+        <span class="kicker">★ Tercero de primaria</span>
+        <h1>MISIÓN <span class="hl">TERCERO</span></h1>
+        <p class="sub">Un juego de plataformas con un zorro explorador: corre, salta, coge estrellas y golpea el bloque con la respuesta correcta para abrir cada puerta.</p>
+        <div class="hero-ctas">
+          <button class="btn btn-yellow" type="button" data-open-level="mates" data-mission="0">▶ Jugar con el zorro</button>
+          <a class="btn btn-white" href="#mundos">Ver los mundos</a>
+        </div>
+        <div class="hero-stats">
+          <div><b>5</b><span>mundos</span></div>
+          <div><b>25</b><span>misiones</span></div>
+          <div><b>6</b><span>puertas por nivel</span></div>
+        </div>
+      </div>
+      <figure class="fox-scene">
+        <span class="qblock b1" aria-hidden="true">?</span>
+        <span class="qblock b2" aria-hidden="true">?</span>
+        <span class="qblock b3" aria-hidden="true">★</span>
+        <div class="fox-frame">
+          <span class="fox-emoji" role="img" aria-label="Zorro explorador">🦊</span>
+        </div>
+        <figcaption class="fox-speech">¡Hola! Soy el zorro. Salta y golpea el bloque bueno ★</figcaption>
+      </figure>
+    </div>
+    <div class="hero-ground" aria-hidden="true"></div>
+  </div>
+</div>
+
+<main class="wrap">
+
+  <section id="mundos">
+    <div class="sec-head">
+      <span class="sec-tag">El mapa</span>
+      <h2>Cinco mundos, <span class="hl">uno por asignatura</span></h2>
+      <p>Elige un mundo para ver sus misiones. Toca cualquier misión y el juego del zorro se abrirá en una ventana nueva, encima de la página.</p>
+    </div>
+    <div class="worlds" id="worlds" role="tablist" aria-label="Mundos por asignatura"></div>
+    <div class="mission-panel" id="missionPanel"></div>
   </section>
 
-  <section class="missions-section">
-    <h2 id="missionsTitle">🎯 Misiones</h2>
-    <p class="section-sub" id="missionsSub">Elige un mundo del mapa.</p>
-    <div class="missions" id="missions"></div>
+  <section id="jugar">
+    <div class="sec-head">
+      <span class="sec-tag">El juego del zorro</span>
+      <h2>Se resuelve <span class="hl">mientras se juega</span></h2>
+      <p>Como en los plataformas de toda la vida, pero con un monigote zorro: cada puerta está cerrada con una pregunta y solo se abre golpeando el bloque correcto.</p>
+    </div>
+    <div class="howto">
+      <div>
+        <span class="key" aria-hidden="true">◀ ▶</span>
+        <div><h3>Corre</h3><p>Con las flechas del teclado o los botones azules de la pantalla.</p></div>
+      </div>
+      <div>
+        <span class="key" aria-hidden="true">⬆</span>
+        <div><h3>Salta</h3><p>Sube a las plataformas, coge estrellas y aplasta a los bichitos morados.</p></div>
+      </div>
+      <div>
+        <span class="key q" aria-hidden="true">?</span>
+        <div><h3>Golpea el bloque bueno</h3><p>Lee la pregunta de arriba y salta contra el bloque con la respuesta correcta: la puerta se abrirá.</p></div>
+      </div>
+    </div>
+    <div class="launchers" id="launchers"></div>
   </section>
 
-  <section class="games-section">
-    <h2>🎮 Todos los juegos</h2>
-    <p class="section-sub">Cada juego es un archivo propio en <code>js/games/</code>, así la app crece sin romperse.</p>
-    <div class="games-grid" id="gamesGrid"></div>
+  <section id="estructura">
+    <div class="sec-head">
+      <span class="sec-tag">Por dentro</span>
+      <h2>Bien estructurado, <span class="hl">para ir ampliándolo</span></h2>
+      <p>Esta es la versión del repo, partida en subcarpetas: el motor de plataformas por un lado y las preguntas de cada asignatura por otro, para añadir misiones sin tocar lo que ya funciona.</p>
+    </div>
+    <div class="repo-grid">
+      <div class="tree" aria-label="Estructura del repositorio"><div class="tree-head"><i></i><i></i><i></i><span>Mision-tercero- — estructura del repo</span></div><b>Mision-tercero-/</b>
+├─ index.html        <span class="cm">← mapa de mundos y ventana del juego</span>
+├─ <span class="dir">css/</span>
+│  └─ styles.css     <span class="cm">← todo el estilo</span>
+├─ <span class="dir">js/</span>
+│  ├─ app.js         <span class="cm">← mundos, misiones, preguntas, sonidos</span>
+│  └─ <span class="dir">games/</span>
+│     ├─ zorro.js    <span class="cm">← motor: correr, saltar, puertas</span>
+│     └─ zorro-draw.js <span class="cm">← dibujo del nivel (canvas)</span>
+├─ <span class="dir">juegos/</span>          <span class="cm">← una carpeta por asignatura</span>
+│  ├─ matematicas/README.md
+│  ├─ lengua/README.md
+│  ├─ english/README.md
+│  ├─ valencia/README.md
+│  └─ conocimiento/README.md
+├─ manifest.json     <span class="cm">← PWA</span>
+├─ sw.js             <span class="cm">← jugar sin conexión</span>
+└─ README.md         <span class="cm">← cómo añadir un nivel</span></div>
+      <div class="repo-points">
+        <div class="repo-point">
+          <h3>Un motor, cinco mundos</h3>
+          <p>El zorro, los saltos, los bloques y las puertas se programan una vez. Cada asignatura solo cambia el paisaje y las preguntas.</p>
+        </div>
+        <div class="repo-point">
+          <h3>Las preguntas, aparte</h3>
+          <p>Vocabulario, animales y operaciones van en <code>js/app.js</code> (en <code>WORLDS</code>) como listas. Añadir 50 palabras de inglés nuevas es editar una lista, no programar.</p>
+        </div>
+        <div class="repo-point">
+          <h3>Ampliar = registrar y listo</h3>
+          <p>Una misión nueva se apunta en <code>WORLDS</code>, en <code>js/app.js</code>, y aparece sola en el mapa de su mundo, con su nivel del zorro listo para jugar.</p>
+        </div>
+      </div>
+    </div>
   </section>
 
-  <section class="howto">
-    <h2>🧑‍🚀 Cómo se juega</h2>
-    <ol>
-      <li>Elige un <strong>mundo</strong> (una asignatura).</li>
-      <li>Completa sus <strong>misiones</strong> jugando: cada acierto suma puntos y cada misión superada, estrellas.</li>
-      <li>Sube de <strong>nivel</strong>: Explorador novato → Cazador de estrellas → Héroe de tercero → Leyenda de la misión.</li>
-      <li>¿Quieres añadir un juego? Mira el <strong>README.md</strong>: un archivo por juego, una misión por línea.</li>
-    </ol>
+  <section id="plan">
+    <div class="sec-head">
+      <span class="sec-tag">El plan</span>
+      <h2>Cómo crecería, <span class="hl">por fases</span></h2>
+      <p>Primero el juego del zorro funcionando en los cinco mundos, y luego a cargar misiones. Cada fase deja la app jugable, nunca a medias.</p>
+    </div>
+    <div class="phases">
+      <article class="phase" style="--phase-c:#ff6257">
+        <span class="p-badge">FASE 1 · LA BASE</span>
+        <h3>El zorro y los cinco mundos</h3>
+        <ul>
+          <li>Mapa de mundos con las estrellas y el nivel</li>
+          <li>El plataformas del zorro en cada asignatura</li>
+          <li>Controles táctiles y de teclado, con sonido</li>
+          <li>Publicada con GitHub Pages para abrirla desde cualquier móvil o tablet</li>
+        </ul>
+      </article>
+      <article class="phase" style="--phase-c:#8b6cf0">
+        <span class="p-badge">FASE 2 · A CARGARLA</span>
+        <h3>Hasta las 25 misiones</h3>
+        <ul>
+          <li>Tablas, sumas y restas, el reloj y la tienda</li>
+          <li>Sílabas, verbos y cuentos cortos en Lengua</li>
+          <li>Animales, colores y frases en English</li>
+          <li>Animales, el agua y el cuerpo en Medio</li>
+        </ul>
+      </article>
+      <article class="phase" style="--phase-c:#12b5a5">
+        <span class="p-badge">FASE 3 · EL GANCHO</span>
+        <h3>Retos y medallas</h3>
+        <ul>
+          <li>Reto del día: un nivel mezclado de todo</li>
+          <li>Medallas por mundo y por llegar sin fallar</li>
+          <li>Niveles más largos con ríos y puentes</li>
+          <li>Dificultad que sube sola según acierta</li>
+        </ul>
+      </article>
+    </div>
+    <div class="rules">
+      <div class="rule" style="background:linear-gradient(160deg,#ff9a5c,#ff5d57)">
+        <h3>Juego de verdad</h3>
+        <p>Correr, saltar y golpear bloques. Nada de fichas disfrazadas de juego.</p>
+      </div>
+      <div class="rule" style="background:linear-gradient(160deg,#b18cff,#7c5cff)">
+        <h3>Empieza suave</h3>
+        <p>El primer tramo es para aprender a saltar. Los bichitos van despacio.</p>
+      </div>
+      <div class="rule" style="background:linear-gradient(160deg,#4fc3ff,#2f6bff)">
+        <h3>Sin castigos duros</h3>
+        <p>Si golpea el bloque malo, se marca con una X y puede probar otro.</p>
+      </div>
+      <div class="rule" style="background:linear-gradient(160deg,#3fe0a0,#12a56b)">
+        <h3>Para cualquier niño</h3>
+        <p>Sin nombres propios: tercero de primaria genérico, en móvil, tablet u ordenador.</p>
+      </div>
+    </div>
+    <div class="next-step">
+      <h2>El siguiente paso</h2>
+      <p>El repositorio <strong>Mision-tercero-</strong> ya tiene esta versión del zorro subida, partida en sus subcarpetas, y la web está en vivo con GitHub Pages.</p>
+      <div class="steps">
+        <div class="step"><b>1</b><span>Repo <strong>Mision-tercero-</strong> ya creado y público en GitHub.</span></div>
+        <div class="step"><b>2</b><span>Juego del zorro subido con los cinco mundos y las 25 misiones.</span></div>
+        <div class="step"><b>3</b><span>GitHub Pages activada: juega en raulmartinezdiaz81-oss.github.io/Mision-tercero-/.</span></div>
+      </div>
+    </div>
   </section>
+
+  <footer>Misión Tercero · Tercero de primaria — juega en raulmartinezdiaz81-oss.github.io/Mision-tercero-/</footer>
 </main>
 
-<footer>
-  <p>Misión Tercero · Juegos educativos para 3º de Primaria · Hecho para aprender jugando 🚀</p>
-  <p class="small">Tablas del 1 al 10 · Sumas y restas · Lengua · English · Valencià · Animales y medio</p>
-</footer>
-
-<!-- Game modal -->
-<div class="modal" id="gameModal" hidden>
-  <div class="modal-card">
-    <div class="modal-head">
-      <h3 id="gameTitle">Juego</h3>
-      <button class="btn close" id="btnCloseGame" aria-label="Cerrar juego">✕</button>
+<!-- Ventana del juego: se abre encima de la página -->
+<div class="game-modal" id="gameModal" hidden>
+  <div class="game-modal-backdrop" id="gameModalBackdrop"></div>
+  <div class="game-modal-window" role="dialog" aria-modal="true" aria-labelledby="gameModalTitle" tabindex="-1" id="gameModalWindow">
+    <div class="game-modal-head">
+      <h3 id="gameModalTitle">El zorro explorador</h3>
+      <span class="modal-stars" aria-label="Estrellas ganadas">★ <span id="modalStars">0</span></span>
+      <button class="icon-btn" type="button" id="gameRestart" aria-label="Empezar el nivel otra vez" title="Otra vez">↻</button>
+      <button class="icon-btn modal-close" type="button" id="gameModalClose" aria-label="Cerrar el juego y volver">✕</button>
     </div>
-    <div class="game-meta">
-      <span id="gameScore">Puntos: 0</span>
-      <span id="gameRound">Ronda 1/10</span>
-      <span id="gameLives">❤️❤️❤️</span>
+    <div class="level-chips" id="levelChips" aria-label="Cambiar de mundo"></div>
+    <div class="question-banner">
+      <small id="questionStep">Pregunta 1 de 6 · Salta y golpea el bloque con la respuesta correcta</small>
+      <strong id="questionText">¿Preparado?</strong>
     </div>
-    <div class="game-area" id="gameArea"></div>
-    <div class="game-foot">
-      <button class="btn primary" id="btnRestartGame">↻ Repetir</button>
-      <button class="btn ghost" id="btnExitGame">Salir al mapa</button>
+    <div class="stage-wrap" id="stageWrap">
+      <canvas id="gameCanvas" aria-label="Juego de plataformas: el zorro corre y salta para golpear el bloque con la respuesta correcta"></canvas>
+      <div class="game-hud">
+        <span class="pill" id="heartsPill" aria-label="Corazones">❤️❤️❤️</span>
+        <span class="progress-dots" id="progressDots" aria-hidden="true"></span>
+        <span class="pill coins">★ <span id="coinCount">0</span></span>
+      </div>
+      <div class="win-overlay" id="winOverlay" hidden>
+        <div class="win-card">
+          <div class="trophy" aria-hidden="true">🏆</div>
+          <h4>¡Nivel superado!</h4>
+          <p id="winText">Has abierto todas las puertas.</p>
+          <div class="win-btns">
+            <button class="btn btn-yellow" type="button" id="winReplay">↻ Jugar otra vez</button>
+            <button class="btn btn-white" type="button" id="winClose">Volver al mapa</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="feedback" id="gameFeedback" aria-live="polite"></p>
+    <div class="touch-controls">
+      <div class="move-btns">
+        <button class="pad-btn" type="button" id="btnLeft" aria-label="Correr a la izquierda">◀</button>
+        <button class="pad-btn" type="button" id="btnRight" aria-label="Correr a la derecha">▶</button>
+      </div>
+      <span class="controls-hint">Teclado: flechas para correr · espacio o ⬆ para saltar</span>
+      <button class="jump-btn" type="button" id="btnJump" aria-label="Saltar">⬆ SALTAR</button>
     </div>
   </div>
 </div>
 
 <div class="confetti" id="confetti" aria-hidden="true"></div>
-<div class="toast" id="toast" hidden></div>
 
-<script src="js/data.js"></script>
-<script src="js/games/meteoritos.js"></script>
-<script src="js/games/memory-english.js"></script>
-<script src="js/games/clasifica.js"></script>
-<script src="js/games/cofre.js"></script>
-<script src="js/games/sumas-restas.js"></script>
-<script src="js/games/quiz.js"></script>
-<script src="js/games/valencia.js"></script>
-<script src="js/games/english-words.js"></script>
 <script src="js/app.js"></script>
+
+<script src="js/games/zorro.js"></script>
+
+<script src="js/games/zorro-draw.js"></script>
 </body>
 </html>

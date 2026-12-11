@@ -1,11 +1,12 @@
-# 🍊 Terra Valenciana — Valencià
+# 🍊 Valencià
+
+Todas las misiones se juegan con el plataformas del zorro (`js/games/zorro.js`): el zorro corre, salta y golpea el bloque con la respuesta correcta.
 
 Misiones:
-1. **El cofre valencià** — `js/games/cofre.js` (banco `valencia` en `js/data.js`).
-2. **Colors i números** — banco `colors-numeros` (motor `quiz.js`).
-3. **Completa la frase** — banco `frase-va`.
-4. **Traductor exprés** — banco `traductor`.
-5. **Llig i respon** — banco `llig`.
+1. **El cofre valencià — ortografia.**
+2. **Colors i números — vocabulari.**
+3. **Completa la frase — gramàtica bàsica.**
+4. **Traductor exprés — traducció.**
+5. **Llig i respon — comprensió lectora.**
 
-Archivo propio del mundo: `js/games/valencia.js`.
-Per a afegir una missió de valencià: afig un banc en `QUIZ_BANKS` (`js/data.js`) i una línia en `WORLDS` (món `valencia`).
+Para añadir una misión: añade una línea en el mundo `valencia` de `WORLDS` en `js/app.js` y aparece sola en el mapa.

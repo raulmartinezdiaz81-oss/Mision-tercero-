@@ -1,171 +1,344 @@
-/* Misión Tercero — núcleo: mapa, misiones, progreso guardado, sonidos y confeti.
-   Progreso guardado en el propio aparato (localStorage), como prometía la Fase 1. */
-const App = {
-  KEY: 'mision-tercero-v1',
-  state: { points: 0, stars: 0, done: {}, sound: true, world: 'mates' },
-  load(){
-    try { const raw = localStorage.getItem(this.KEY); if(raw) this.state = {...this.state, ...JSON.parse(raw)}; } catch(e){}
-  },
-  save(){ try { localStorage.setItem(this.KEY, JSON.stringify(this.state)); } catch(e){} },
-  sound(type){
-    if(!this.state.sound) return;
-    try {
-      const ctx = this._ctx || (this._ctx = new (window.AudioContext||window.webkitAudioContext)());
-      const o = ctx.createOscillator(), g = ctx.createGain();
-      o.connect(g); g.connect(ctx.destination);
-      const f = {click:600, good:880, bad:220, win:1040}[type] || 600;
-      o.frequency.value = f; g.gain.value = .12;
-      o.start(); g.gain.exponentialRampToValueAtTime(.001, ctx.currentTime + (type==='win'?.5:.18));
-      o.stop(ctx.currentTime + (type==='win'?.5:.18));
-    } catch(e){}
-  },
-  burst(){ /* pequeña explosión de partículas: un confeti corto */
-    this.confetti(18);
-  },
-  confetti(n=80){
-    const box = document.getElementById('confetti');
-    const colors = ['#ffcf3f','#ff5fa2','#38e1ff','#4ade80','#a78bfa','#ff9f43'];
-    for(let k=0;k<n;k++){
-      const s = document.createElement('span');
-      s.style.left = Math.random()*100+'vw';
-      s.style.background = colors[k % colors.length];
-      s.style.animationDelay = (Math.random()*.6)+'s';
-      box.appendChild(s);
-      setTimeout(()=>s.remove(), 3200);
-    }
-  },
-  toast(msg){
-    const t = document.getElementById('toast');
-    t.textContent = msg; t.hidden = false;
-    setTimeout(()=>{ t.hidden = true; }, 2600);
-  },
-  setMeta(score, round, lives){
-    document.getElementById('gameScore').textContent = score;
-    document.getElementById('gameRound').textContent = round;
-    document.getElementById('gameLives').textContent = lives;
-  },
-  levelFor(points){
-    if(points >= 500) return 'Leyenda de la misión';
-    if(points >= 250) return 'Héroe de tercero';
-    if(points >= 100) return 'Cazador de estrellas';
-    return 'Explorador novato';
-  },
-  updateHUD(){
-    const doneCount = Object.keys(this.state.done).length;
-    document.getElementById('totalStars').textContent = this.state.stars;
-    document.getElementById('totalMissions').textContent = `${doneCount}/25`;
-    document.getElementById('totalPoints').textContent = this.state.points;
-    document.getElementById('levelName').textContent = this.levelFor(this.state.points);
-    const pct = Math.min(100, this.state.points/500*100);
-    document.getElementById('levelBar').style.width = pct+'%';
-    document.getElementById('levelBarText').textContent = `${this.state.points} puntos · siguiente nivel a los ${this.state.points<100?100:this.state.points<250?250:500} puntos`;
-    document.getElementById('btnSound').textContent = this.state.sound ? '🔊 Sonido: sí' : '🔇 Sonido: no';
-  },
-  renderWorlds(){
-    const box = document.getElementById('worlds');
-    box.innerHTML = '';
-    WORLDS.forEach(w=>{
-      const done = w.missions.filter(m=>this.state.done[`${w.id}-${m.n}`]).length;
-      const b = document.createElement('button');
-      b.className = `world-card ${w.cls} ${this.state.world===w.id?'active':''}`;
-      b.innerHTML = `<span class="emoji">${w.emoji}</span><h3>${w.name}</h3><p>${w.subject}</p><p>${w.desc}</p><span class="done">⭐ ${done}/5 misiones</span>`;
-      b.onclick = ()=>{ this.state.world = w.id; this.save(); this.renderWorlds(); this.renderMissions(); this.sound('click'); };
-      box.appendChild(b);
-    });
-  },
-  renderMissions(){
-    const w = WORLDS.find(x=>x.id===this.state.world);
-    document.getElementById('missionsTitle').textContent = `🎯 Misiones · ${w.name}`;
-    document.getElementById('missionsSub').textContent = w.desc;
-    const box = document.getElementById('missions');
-    box.innerHTML = '';
-    w.missions.forEach(m=>{
-      const key = `${w.id}-${m.n}`;
-      const done = !!this.state.done[key];
-      const d = document.createElement('div');
-      d.className = 'mission' + (done?' done':'');
-      d.innerHTML = `<h4>${done?'✅':'🎯'} Misión ${m.n}: ${m.title}</h4><p>${m.desc}</p>
-        <div class="row"><span class="stars-line">${done?'⭐⭐⭐':'☆☆☆'}</span>
-        <button class="btn primary">${done?'Repetir':'Jugar ▶'}</button></div>`;
-      d.querySelector('button').onclick = ()=>this.openMission(w, m);
-      box.appendChild(d);
-    });
-  },
-  renderGames(){
-    const games = [
-      {emoji:'☄️', name:'Meteoritos de tablas', desc:'Tablas del 1 al 10 mezcladas. Derriba meteoritos con la respuesta correcta.', tag:'Matemáticas', world:'mates', n:1},
-      {emoji:'🏁', name:'Carrera de sumas y restas', desc:'10 operaciones contrarreloj con sumas y restas.', tag:'Matemáticas', world:'mates', n:2},
-      {emoji:'🃏', name:'Memory de animales', desc:'Une cada animal en inglés con su palabra en español.', tag:'English', world:'english', n:1},
-      {emoji:'🐾', name:'Clasifica el animal', desc:'Mamífero, ave, pez, reptil o anfibio: clasifica 10 animales con datos curiosos.', tag:'Conocimiento', world:'cono', n:1},
-      {emoji:'🗝️', name:'El cofre de palabras', desc:'Escribe bien la palabra en castellano o en valencià y gana llaves.', tag:'Lengua · Valencià', world:'lengua', n:1},
-      {emoji:'🎯', name:'Preguntas de misión', desc:'Relojes, tiendas, sílabas, ortografía, frases, agua, mapas, cuerpo… 10 preguntas por misión.', tag:'Todas', world:'mates', n:5},
-      {emoji:'🔊', name:'Escucha y toca', desc:'Escucha la palabra en inglés (voz del dispositivo) y toca la correcta.', tag:'English', world:'english', n:2},
-    ];
-    const box = document.getElementById('gamesGrid');
-    box.innerHTML = '';
-    games.forEach(g=>{
-      const w = WORLDS.find(x=>x.id===g.world);
-      const m = w.missions.find(x=>x.n===g.n);
-      const d = document.createElement('div');
-      d.className='game-card';
-      d.innerHTML = `<span class="emoji">${g.emoji}</span><h3>${g.name}</h3><p>${g.desc}</p>
-        <span class="tag">${g.tag}</span><span class="tag">Misión ${g.n} · ${w.name}</span>
-        <div style="margin-top:12px"><button class="btn primary">Jugar ▶</button></div>`;
-      d.querySelector('button').onclick = ()=>this.openMission(w, m);
-      box.appendChild(d);
-    });
-  },
-  openMission(world, mission){
-    const modal = document.getElementById('gameModal');
-    const area = document.getElementById('gameArea');
-    document.getElementById('gameTitle').textContent = `${world.emoji} ${mission.title} · ${world.subject}`;
-    modal.hidden = false;
-    document.getElementById('btnRestartGame').onclick = ()=>this.openMission(world, mission);
-    const done = (points, won)=>{
-      this.state.points += points;
-      if(won && !this.state.done[`${world.id}-${mission.n}`]){ this.state.done[`${world.id}-${mission.n}`] = true; this.state.stars += 3; }
-      else if(won){ this.state.stars += 1; }
-      this.save(); this.updateHUD(); this.renderWorlds(); this.renderMissions();
-      if(won) this.toast(`¡Misión superada! +${points} puntos ⭐`);
-    };
-    this.sound('click');
-    try {
-      if(mission.game==='meteoritos') Meteoritos.start(area, mission, done);
-      else if(mission.game==='memory') MemoryEnglish.start(area, mission, done);
-      else if(mission.game==='clasifica') Clasifica.start(area, mission, done);
-      else if(mission.game==='cofre') Cofre.start(area, mission, done, mission.bank);
-      else if(mission.game==='sumas') SumasRestas.start(area, mission, done);
-      else QuizGame.start(area, mission, done, mission.bank);
-    } catch(e){
-      area.innerHTML = `<h4>⚠️ Este juego no se pudo cargar</h4><p>${e.message}</p><p>Prueba a recargar la página.</p>`;
-    }
-  },
-  closeGame(){
-    document.getElementById('gameModal').hidden = true;
-    if('speechSynthesis' in window) speechSynthesis.cancel();
-  },
-  init(){
-    this.load();
-    this.renderWorlds(); this.renderMissions(); this.renderGames(); this.updateHUD();
-    document.getElementById('btnCloseGame').onclick = ()=>this.closeGame();
-    document.getElementById('btnExitGame').onclick = ()=>this.closeGame();
-    document.getElementById('btnSound').onclick = ()=>{
-      this.state.sound = !this.state.sound; this.save(); this.updateHUD(); this.sound('click');
-    };
-    document.getElementById('btnContinue').onclick = ()=>{
-      // primera misión sin completar
-      for(const w of WORLDS){
-        for(const m of w.missions){
-          if(!this.state.done[`${w.id}-${m.n}`]){ this.state.world = w.id; this.renderWorlds(); this.renderMissions(); this.openMission(w, m); return; }
-        }
-      }
-      this.toast('¡Has completado las 25 misiones! 🏆 Eres una leyenda.');
-      this.confetti();
-    };
-    document.getElementById('gameModal').addEventListener('click', e=>{
-      if(e.target.id === 'gameModal') this.closeGame();
-    });
-    if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catch(()=>{}); }
+/* Misión Tercero — datos (mundos, misiones, preguntas), utilidades,
+   sonidos, estrellas y mapa de mundos. */
+"use strict";
+var $ = function(id){ return document.getElementById(id); };
+function shuffle(a){ a=a.slice(); for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i];a[i]=a[j];a[j]=t; } return a; }
+function rand(min,max){ return Math.floor(Math.random()*(max-min+1))+min; }
+function pick(a){ return a[Math.floor(Math.random()*a.length)]; }
+var REDUCED = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ================= Datos: mundos, misiones y preguntas =================
+   Cada pregunta: [pregunta, respuesta buena, respuesta mala, respuesta mala] */
+var WORLDS = [
+{ id:"mates", cls:"w-mates", badge:"×7", name:"Valle de los Números", subject:"Matemáticas",
+  desc:"Corre entre bloques de números: tablas, sumas, el reloj y la tienda.",
+  sky:["#5fc9ff","#bdefff"], hill:"#55c95e", hill2:"#93e887",
+  missions:[
+    {n:"Bloques de tablas", s:"Tablas 1–10", d:"Golpea el bloque con el resultado de la multiplicación.", gen:"tablas"},
+    {n:"Sumas y restas", s:"Cálculo mental", d:"Suma y resta corriendo, sin pararte a pensar en una ficha.", gen:"sumas"},
+    {n:"El reloj del valle", s:"Las horas", d:"La puerta solo se abre si sabes qué hora es.", gen:"reloj"},
+    {n:"La tienda del zorro", s:"Dinero y vueltos", d:"Compra, paga y calcula cuánto te devuelven.", gen:"dinero"},
+    {n:"Jefe final numérico", s:"Repaso general", d:"Un poco de todo para ganar la medalla del valle.", gen:"mixto"}
+  ]},
+{ id:"lengua", cls:"w-lengua", badge:"Aa", name:"Bosque de las Palabras", subject:"Lengua castellana",
+  desc:"Ortografía, sílabas y frases escondidas entre los árboles.",
+  sky:["#8f7bff","#d9ccff"], hill:"#7a5fd0", hill2:"#a68bf0",
+  missions:[
+    {n:"Bloques de ortografía", s:"Ortografía", d:"Elige la palabra bien escrita y abre la puerta.", q:[
+      ["¿Cómo se escribe? 🚲","bicicleta","vizicleta","bicikleta"],
+      ["¿Cómo se escribe? 🥚","huevo","uevo","guevo"],
+      ["¿Cómo se escribe? 🌳","árbol","arbol","hárbol"],
+      ["¿Cómo se escribe? 👟","zapato","sapato","zapatoh"],
+      ["¿Cómo se escribe? 🎸","guitarra","gitarra","guitarha"],
+      ["¿Cómo se escribe? 🧀","queso","keso","quesoh"]]},
+    {n:"Río de sílabas", s:"Sílabas", d:"Cuenta las sílabas de cada palabra antes de saltar.", q:[
+      ["¿Cuántas sílabas tiene «mariposa»?","4","3","5"],
+      ["¿Cuántas sílabas tiene «sol»?","1","2","3"],
+      ["¿Cuántas sílabas tiene «escuela»?","3","2","4"],
+      ["¿Cuántas sílabas tiene «elefante»?","4","3","5"],
+      ["¿Cuántas sílabas tiene «libro»?","2","3","1"],
+      ["¿Cuántas sílabas tiene «ventana»?","3","2","4"]]},
+    {n:"Atrapa la palabra", s:"Clases de palabras", d:"Verbos, sustantivos y adjetivos entre los bloques.", q:[
+      ["En «El perro corre», ¿qué palabra es un verbo?","corre","perro","el"],
+      ["¿Cuál de estas palabras es un sustantivo?","casa","corre","bonito"],
+      ["En «La flor bonita», ¿qué palabra es un adjetivo?","bonita","flor","la"],
+      ["¿Cuál de estas palabras es un verbo?","saltar","mesa","grande"],
+      ["En «Mi hermano juega», ¿qué palabra es un sustantivo?","hermano","juega","mi"],
+      ["¿Cuál de estas palabras es un adjetivo?","rápido","coche","conducir"]]},
+    {n:"El tren de frases", s:"Orden de la frase", d:"Golpea la frase que está bien ordenada.", q:[
+      ["¿Qué frase está bien?","El zorro salta alto","Salta zorro el alto","Alto el salta zorro"],
+      ["¿Qué frase está bien?","María lee un cuento","Lee María cuento un","Un cuento María lee"],
+      ["¿Qué frase está bien?","Los pájaros vuelan lejos","Vuelan los lejos pájaros","Lejos pájaros los vuelan"],
+      ["¿Qué frase está bien?","Mi abuela cocina sopa","Cocina mi sopa abuela","Sopa abuela mi cocina"],
+      ["¿Qué frase está bien?","El tren llega tarde","Llega el tarde tren","Tarde tren el llega"],
+      ["¿Qué frase está bien?","Nosotros jugamos en el parque","Jugamos nosotros parque el en","En el jugamos parque nosotros"]]},
+    {n:"Cuento a medias", s:"Comprensión lectora", d:"Lee el trocito y responde para seguir la historia.", q:[
+      ["Lucía cogió el paraguas porque el cielo estaba gris. ¿Por qué lo cogió?","Porque podía llover","Porque hacía sol","Porque era de noche"],
+      ["El zorro guardó las bellotas en su madriguera para el invierno. ¿Para cuándo las guardó?","Para el invierno","Para el verano","Para mañana"],
+      ["Tomás llegó tarde porque el autobús se averió. ¿Por qué llegó tarde?","Se averió el autobús","Se quedó dormido","Perdió la mochila"],
+      ["La tortuga ganó la carrera porque no se paró nunca. ¿Por qué ganó?","No se paró nunca","Corrió muy rápido","La liebre la ayudó"],
+      ["Ana puso la planta al sol y la regó cada día. ¿Qué hacía cada día?","Regarla","Podarla","Esconderla"],
+      ["El faro se enciende de noche para guiar a los barcos. ¿A quién guía?","A los barcos","A los pájaros","A los coches"]]}
+  ]},
+{ id:"english", cls:"w-english", badge:"Hi!", name:"English Island", subject:"English",
+  desc:"Animales, colores y frases cortas saltando de bloque en bloque.",
+  sky:["#4fc3ff","#c9f2ff"], hill:"#2f8cff", hill2:"#7cc4ff",
+  missions:[
+    {n:"Animal blocks", s:"Vocabulario · animales", d:"¿Cómo se dice cada animal en inglés?", q:[
+      ["¿Cómo se dice «perro» en inglés?","dog","cat","bird"],
+      ["¿Cómo se dice «gato» en inglés?","cat","dog","fish"],
+      ["¿Cómo se dice «pájaro» en inglés?","bird","frog","bear"],
+      ["¿Cómo se dice «pez» en inglés?","fish","bird","cat"],
+      ["¿Cómo se dice «rana» en inglés?","frog","bear","dog"],
+      ["¿Cómo se dice «oso» en inglés?","bear","frog","fish"]]},
+    {n:"School blocks", s:"El cole y la casa", d:"Objetos del cole y de casa en inglés.", q:[
+      ["¿Cómo se dice «libro» en inglés?","book","pencil","door"],
+      ["¿Cómo se dice «lápiz» en inglés?","pencil","chair","book"],
+      ["¿Cómo se dice «puerta» en inglés?","door","window","table"],
+      ["¿Cómo se dice «silla» en inglés?","chair","door","pencil"],
+      ["¿Cómo se dice «ventana» en inglés?","window","table","book"],
+      ["¿Cómo se dice «mesa» en inglés?","table","window","chair"]]},
+    {n:"Colours and numbers", s:"Colores y números", d:"Colores y números en inglés, a toda velocidad.", q:[
+      ["¿Cómo se dice «rojo» en inglés?","red","blue","green"],
+      ["¿Cómo se dice «azul» en inglés?","blue","yellow","red"],
+      ["¿Cómo se dice «siete» en inglés?","seven","eight","six"],
+      ["¿Cómo se dice «verde» en inglés?","green","blue","pink"],
+      ["¿Cómo se dice «diez» en inglés?","ten","nine","two"],
+      ["¿Cómo se dice «amarillo» en inglés?","yellow","green","red"]]},
+    {n:"Frases locas", s:"Frases cortas", d:"Frases sencillas en inglés para abrir cada puerta.", q:[
+      ["«I like apples» significa…","Me gustan las manzanas","No tengo manzanas","Quiero agua"],
+      ["Completa: «I am eight years ___»","old","years","am"],
+      ["«My name is Ana» significa…","Me llamo Ana","Tengo ocho años","Vivo en Ana"],
+      ["Completa: «She ___ my friend»","is","am","are"],
+      ["«Today is Friday» significa…","Hoy es viernes","Hoy es lunes","Mañana es viernes"],
+      ["Completa: «I ___ a dog»","have","has","is"]]},
+    {n:"Simon says", s:"Acciones", d:"Saltar, correr, nadar… ¿cómo se dice en inglés?", q:[
+      ["¿Cómo se dice «saltar» en inglés?","jump","run","swim"],
+      ["¿Cómo se dice «correr» en inglés?","run","read","sing"],
+      ["¿Cómo se dice «nadar» en inglés?","swim","dance","jump"],
+      ["¿Cómo se dice «leer» en inglés?","read","run","swim"],
+      ["¿Cómo se dice «cantar» en inglés?","sing","read","dance"],
+      ["¿Cómo se dice «bailar» en inglés?","dance","sing","jump"]]}
+  ]},
+{ id:"valencia", cls:"w-valencia", badge:"Val", name:"Terra Valenciana", subject:"Valencià",
+  desc:"Vocabulari, ortografia i lectures curtes amb el zorro de guia.",
+  sky:["#ffb35c","#ffe6bd"], hill:"#e86a4e", hill2:"#f59a76",
+  missions:[
+    {n:"El cofre valencià", s:"Ortografia", d:"Tria l'escriptura correcta en valencià.", q:[
+      ["Com s'escriu «perro» en valencià? 🐶","gos","goss","goz"],
+      ["Com s'escriu «queso» en valencià? 🧀","formatge","formache","formatxe"],
+      ["Com s'escriu «mariposa» en valencià? 🦋","papallona","papayona","papallonna"],
+      ["Com s'escriu «libro» en valencià? 📚","llibre","libre","llivra"],
+      ["Com s'escriu «lluvia» en valencià? 🌧️","pluja","pluya","pluha"],
+      ["Com s'escriu «escuela» en valencià? 🏫","escola","escuela","escol·la"]]},
+    {n:"Colors i números", s:"Vocabulari", d:"Colors i números en valencià, saltant blocs.", q:[
+      ["Com es diu «rojo» en valencià?","roig","blau","verd"],
+      ["Com es diu «azul» en valencià?","blau","groc","roig"],
+      ["Com es diu «verde» en valencià?","verd","blau","rosa"],
+      ["Com es diu «amarillo» en valencià?","groc","verd","roig"],
+      ["Com es diu «siete» en valencià?","set","vuit","sis"],
+      ["Com es diu «diez» en valencià?","deu","nou","dos"]]},
+    {n:"Completa la frase", s:"Gramàtica bàsica", d:"Tria la paraula que falta en cada frase.", q:[
+      ["Jo ___ a l'escola cada dia","vaig","vas","va"],
+      ["La meua germana ___ Anna","es diu","em dic","et dius"],
+      ["Nosaltres ___ al parc","anem","aneu","van"],
+      ["El gos ___ molt ràpid","corre","corren","correm"],
+      ["Tu ___ un llibre nou","tens","tinc","té"],
+      ["Ells ___ a futbol els divendres","juguen","juguem","jugue"]]},
+    {n:"Traductor exprés", s:"Traducció", d:"Passa les paraules del castellà al valencià.", q:[
+      ["«Ventana» en valencià és…","finestra","porta","taula"],
+      ["«Puerta» en valencià és…","porta","finestra","cadira"],
+      ["«Silla» en valencià és…","cadira","taula","porta"],
+      ["«Mesa» en valencià és…","taula","cadira","finestra"],
+      ["«Niño» en valencià és…","xiquet","xiqueta","home"],
+      ["«Casa» en valencià és…","casa","carrer","poble"]]},
+    {n:"Llig i respon", s:"Comprensió lectora", d:"Una lectura curta i preguntes per avançar.", q:[
+      ["Marta va agafar el paraigua perquè plovia. Per què el va agafar?","Perquè plovia","Perquè feia sol","Perquè era de nit"],
+      ["El zorro va guardar les aglans per a l'hivern. Per a quan les va guardar?","Per a l'hivern","Per a l'estiu","Per a demà"],
+      ["Pau va arribar tard perquè l'autobús es va avariar. Per què va arribar tard?","Es va avariar l'autobús","Es va adormir","Va perdre la motxilla"],
+      ["La tortuga va guanyar perquè no es va parar mai. Per què va guanyar?","No es va parar mai","Va córrer molt ràpid","La llebre la va ajudar"],
+      ["Anna regava la planta cada dia. Què feia cada dia?","Regar-la","Podar-la","Amagar-la"],
+      ["El far s'encén de nit per a guiar els vaixells. A qui guia?","Als vaixells","Als ocells","Als cotxes"]]}
+  ]},
+{ id:"medio", cls:"w-medio", badge:"🌿", name:"Bosque Vivo", subject:"Conocimiento del Medio",
+  desc:"Animales, el agua, el cuerpo humano y los mapas, en modo explorador.",
+  sky:["#63d8c8","#d2f7ee"], hill:"#12a56b", hill2:"#5fd68f",
+  missions:[
+    {n:"Clasifica el animal", s:"Grupos de animales", d:"¿Mamífero, ave, pez, reptil o anfibio?", q:[
+      ["🐶 El perro es un…","Mamífero","Ave","Pez"],
+      ["🦅 El águila es un…","Ave","Mamífero","Reptil"],
+      ["🦈 El tiburón es un…","Pez","Mamífero","Anfibio"],
+      ["🐸 La rana es un…","Anfibio","Reptil","Pez"],
+      ["🐍 La serpiente es un…","Reptil","Anfibio","Ave"],
+      ["🐳 La ballena es un…","Mamífero","Pez","Ave"]]},
+    {n:"¿Quién se come a quién?", s:"Cadenas alimentarias", d:"Ordena quién se come a quién en el bosque.", q:[
+      ["¿Quién se come la hierba?","El conejo","El zorro","El águila"],
+      ["¿Quién puede comerse al conejo?","El zorro","La hierba","La mariposa"],
+      ["Las plantas fabrican su comida con…","La luz del sol","La lluvia de noche","La tierra sola"],
+      ["¿Quién se come a los insectos?","El pájaro","La hierba","La flor"],
+      ["En una cadena alimentaria, las plantas son…","Productoras","Carnívoras","Depredadoras"],
+      ["Un animal que solo come plantas es…","Herbívoro","Carnívoro","Omnívoro"]]},
+    {n:"Laboratorio del agua", s:"Estados del agua", d:"Calienta, enfría y mira cómo cambia el agua.", q:[
+      ["El hielo es agua en estado…","Sólido","Líquido","Gas"],
+      ["El vapor es agua en estado…","Gas","Sólido","Líquido"],
+      ["Al calentar el agua, se convierte en…","Vapor","Hielo","Nieve"],
+      ["Al enfriar mucho el agua, se convierte en…","Hielo","Vapor","Lluvia"],
+      ["Las nubes están formadas por…","Gotitas de agua","Humo","Algodón"],
+      ["El agua de un vaso está en estado…","Líquido","Sólido","Gas"]]},
+    {n:"Explorador de mapas", s:"Orientación y mapas", d:"Puntos cardinales y planos para no perderse.", q:[
+      ["¿Por dónde sale el sol?","Por el este","Por el oeste","Por el norte"],
+      ["¿Por dónde se pone el sol?","Por el oeste","Por el este","Por el sur"],
+      ["¿Qué instrumento sirve para orientarse?","La brújula","El termómetro","La regla"],
+      ["En un mapa, el norte suele estar…","Arriba","Abajo","A la izquierda"],
+      ["Un plano sirve para ver…","Un lugar desde arriba","Las estrellas","El interior del cuerpo"],
+      ["El punto cardinal contrario al norte es…","El sur","El este","El oeste"]]},
+    {n:"El cuerpo humano", s:"El cuerpo", d:"Huesos, corazón y sentidos entre los bloques.", q:[
+      ["¿Qué órgano bombea la sangre?","El corazón","El pulmón","El estómago"],
+      ["¿Con qué respiramos?","Con los pulmones","Con el corazón","Con los huesos"],
+      ["El conjunto de huesos se llama…","Esqueleto","Músculo","Piel"],
+      ["¿Qué sentido usamos para oír?","El oído","La vista","El olfato"],
+      ["¿Dónde se digiere la comida?","En el estómago","En el corazón","En los pulmones"],
+      ["Los músculos sirven para…","Mover el cuerpo","Respirar","Ver"]]}
+  ]}
+];
+function worldById(id){ for(var i=0;i<WORLDS.length;i++) if(WORLDS[i].id===id) return WORLDS[i]; return WORLDS[0]; }
+
+/* ---------- Generadores de Matemáticas ---------- */
+function optsAround(answer, spread){
+  var opts=[answer];
+  while(opts.length<3){
+    var fake=answer+rand(-spread,spread);
+    if(fake>=0 && opts.indexOf(fake)<0) opts.push(fake);
   }
-};
-document.addEventListener('DOMContentLoaded', ()=>App.init());
+  return opts;
+}
+function genQuestion(kind){
+  var a,b,ans;
+  if(kind==="tablas"){
+    a = Math.random()<0.45 ? pick([7,8]) : rand(2,10);
+    b = rand(2,10); ans=a*b;
+    return {text:"¿Cuánto es "+a+" × "+b+"?", options:optsAround(ans,12), answer:ans};
+  }
+  if(kind==="sumas"){
+    if(Math.random()<0.5){ a=rand(24,486); b=rand(18,379); ans=a+b;
+      return {text:"¿Cuánto es "+a+" + "+b+"?", options:optsAround(ans,30), answer:ans}; }
+    a=rand(120,890); b=rand(35,a-20); ans=a-b;
+    return {text:"¿Cuánto es "+a+" − "+b+"?", options:optsAround(ans,30), answer:ans};
+  }
+  if(kind==="reloj"){
+    var h=rand(1,12), half=Math.random()<0.5;
+    var good=h+":"+(half?"30":"00");
+    var w1=(h%12+1)+":"+(half?"30":"00");
+    var w2=h+":"+(half?"00":"30");
+    return {text:"La aguja corta está en el "+h+" y la larga en el "+(half?"6":"12")+". ¿Qué hora es?",
+      options:[good,w1,w2], answer:good};
+  }
+  if(kind==="dinero"){
+    var price=rand(2,17), pay=pick([5,10,20,20,50]);
+    if(pay<=price) pay=price+rand(1,9);
+    ans=pay-price;
+    return {text:"Algo cuesta "+price+" € y pagas con "+pay+" €. ¿Cuánto te devuelven?",
+      options:optsAround(ans,4).map(function(v){return v+" €";}), answer:ans+" €"};
+  }
+  return genQuestion(pick(["tablas","sumas","reloj","dinero"]));
+}
+function missionQuestions(world, missionIdx){
+  var m=world.missions[missionIdx], out=[], i;
+  if(m.gen){
+    var seen={};
+    while(out.length<6){
+      var q=genQuestion(m.gen);
+      if(!seen[q.text]){ seen[q.text]=1; out.push(q); }
+    }
+    return out;
+  }
+  var list=shuffle(m.q);
+  for(i=0;i<Math.min(6,list.length);i++){
+    out.push({text:list[i][0], options:[list[i][1],list[i][2],list[i][3]], answer:list[i][1]});
+  }
+  return out;
+}
+
+/* ================= Estrellas y sonido ================= */
+var totalStars=0;
+function addStars(n, el){
+  totalStars+=n;
+  $("hudStars").textContent=totalStars;
+  $("modalStars").textContent=totalStars;
+  $("hudLevel").textContent=Math.floor(totalStars/100)+1;
+  var hud=$("hud"); hud.classList.remove("pop"); void hud.offsetWidth; hud.classList.add("pop");
+  if(el){
+    var r=el.getBoundingClientRect(), f=document.createElement("div");
+    f.className="float-star"; f.textContent="+"+n+" ★";
+    f.style.left=(r.left+r.width/2-26)+"px"; f.style.top=(r.top-8)+"px";
+    document.body.appendChild(f);
+    setTimeout(function(){ f.remove(); },1200);
+  }
+}
+function confetti(){
+  if(REDUCED) return;
+  var box=$("confetti"), colors=["#ffc93c","#ff6257","#2ee6c8","#8b6cf0","#2f8cff","#ff6b9d"];
+  for(var i=0;i<80;i++){
+    var p=document.createElement("i");
+    p.style.left=Math.random()*100+"vw";
+    p.style.background=colors[i%colors.length];
+    p.style.animationDuration=(1.6+Math.random()*1.7)+"s";
+    p.style.animationDelay=(Math.random()*0.5)+"s";
+    box.appendChild(p);
+  }
+  setTimeout(function(){ box.innerHTML=""; },4400);
+}
+var audioCtx=null;
+function ac(){
+  if(!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+  if(audioCtx.state==="suspended") audioCtx.resume();
+  return audioCtx;
+}
+function tone(freq,dur,delay,type,vol,slideTo){
+  try{
+    var c=ac(), t=c.currentTime+(delay||0);
+    var o=c.createOscillator(), g=c.createGain();
+    o.type=type||"sine";
+    o.frequency.setValueAtTime(freq,t);
+    if(slideTo) o.frequency.exponentialRampToValueAtTime(slideTo,t+dur);
+    g.gain.setValueAtTime(vol||.12,t);
+    g.gain.exponentialRampToValueAtTime(.001,t+dur);
+    o.connect(g); g.connect(c.destination);
+    o.start(t); o.stop(t+dur+.02);
+  }catch(e){}
+}
+function sndJump(){ tone(340,.22,0,"sine",.13,780); }
+function sndCoin(){ tone(1046,.12,0,"triangle",.13); tone(1568,.24,.08,"triangle",.13); }
+function sndGood(){ [660,880,1320].forEach(function(f,i){ tone(f,.24,i*.09,"triangle",.14); }); }
+function sndBad(){ tone(240,.26,0,"sawtooth",.06,150); }
+function sndStomp(){ tone(520,.18,0,"square",.08,140); tone(880,.2,.1,"triangle",.12); }
+function sndHurt(){ tone(420,.3,0,"sawtooth",.07,180); }
+function sndWin(){ [523,659,784,1046,1318].forEach(function(f,i){ tone(f,.36,i*.12,"triangle",.15); }); }
+
+/* ================= Mapa de mundos y niveles ================= */
+var worldsEl=$("worlds"), panelEl=$("missionPanel"), launchersEl=$("launchers"), chipsEl=$("levelChips");
+WORLDS.forEach(function(w,i){
+  var b=document.createElement("button");
+  b.type="button";
+  b.className="world "+w.cls+(i===0?" active":"");
+  b.setAttribute("role","tab");
+  b.setAttribute("aria-label","Ver las misiones de "+w.subject);
+  b.innerHTML='<span class="w-check">✓</span><span class="w-badge">'+w.badge+'</span><h3>'+w.name+'</h3><p>'+w.subject+'</p>'+
+    '<span class="w-count">5 MISIONES</span>';
+  b.addEventListener("click",function(){
+    worldsEl.querySelectorAll(".world").forEach(function(x){ x.classList.remove("active"); });
+    b.classList.add("active");
+    renderWorld(w);
+    tone(720,.14,0,"triangle",.09,1080);
+  });
+  worldsEl.appendChild(b);
+
+  var l=document.createElement("button");
+  l.type="button";
+  l.className="launcher "+w.cls;
+  l.setAttribute("data-open-level",w.id);
+  l.setAttribute("data-mission","0");
+  l.innerHTML='<span class="l-block" aria-hidden="true">?</span><h3>'+w.subject+'</h3><p>'+w.desc+'</p>'+
+    '<span class="l-play">▶ Jugar este mundo</span>';
+  launchersEl.appendChild(l);
+
+  var chip=document.createElement("button");
+  chip.type="button";
+  chip.className="level-chip";
+  chip.textContent=w.subject;
+  chip.setAttribute("data-open-level",w.id);
+  chip.setAttribute("data-mission","0");
+  chip.setAttribute("data-chip",w.id);
+  chipsEl.appendChild(chip);
+});
+function renderWorld(w){
+  var html="<h3>"+w.name+" · "+w.subject+"</h3><p class='mp-sub'>"+w.desc+
+    " Toca una misión y se abrirá el juego del zorro en una ventana.</p><div class='missions'>";
+  w.missions.forEach(function(m,i){
+    html+="<button type='button' class='mission' data-open-level='"+w.id+"' data-mission='"+i+"'>"+
+      "<span class='m-num'>MISIÓN "+(i+1)+"</span><h4>"+m.n+"</h4><p>"+m.d+"</p>"+
+      "<span class='m-skill'>"+m.s+"</span><span class='m-play'>▶ Jugar</span></button>";
+  });
+  panelEl.innerHTML=html+"</div>";
+}
+renderWorld(WORLDS[0]);

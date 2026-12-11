@@ -1,10 +1,12 @@
-# 🔢 Galaxia Numérica — Matemáticas
+# 🔢 Valle de los Números — Matemáticas
+
+Todas las misiones se juegan con el plataformas del zorro (`js/games/zorro.js`): el zorro corre, salta y golpea el bloque con la respuesta correcta.
 
 Misiones:
-1. **Meteoritos de tablas** — `js/games/meteoritos.js` — tablas del 1 al 10, mezcladas.
-2. **Carrera de sumas y restas** — `js/games/sumas-restas.js` — 10 operaciones.
-3. **El reloj loco** — banco `reloj` en `js/data.js` (motor `quiz.js`).
-4. **La tienda del espacio** — banco `tienda` en `js/data.js`.
-5. **Jefe final: desafío mixto** — banco `jefe-mates` en `js/data.js`.
+1. **Bloques de tablas — tablas del 1 al 10, mezcladas, con más peso en el 7 y el 8.**
+2. **Sumas y restas — cálculo mental corriendo.**
+3. **El reloj del valle — las horas.**
+4. **La tienda del zorro — dinero y vueltos.**
+5. **Jefe final numérico — repaso general.**
 
-Para añadir una misión de mates: añade un banco en `QUIZ_BANKS` (`js/data.js`) o un juego nuevo en `js/games/`, y una línea en `WORLDS` (mundo `mates`).
+Para añadir una misión: añade una línea en el mundo `mates` de `WORLDS` en `js/app.js` y aparece sola en el mapa.
