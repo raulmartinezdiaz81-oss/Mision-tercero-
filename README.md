@@ -6,6 +6,7 @@ Juegos educativos para **cualquier niño o niña de 3º de Primaria**. Sin nombr
 - **Un plataformas de verdad, tipo Mario Bros, con un zorro**: corre, salta, coge estrellas, aplasta bichitos y golpea el bloque con la respuesta correcta para abrir cada puerta. Se resuelve mientras se juega.
 - **Cada misión se abre en una ventana nueva** encima de la página (a pantalla completa en el móvil), con su título, las estrellas y una X para cerrar y volver donde estabas.
 - **Tablas del 1 al 10**, mezcladas (con más peso en el 7 y el 8, que son las que más cuestan).
+- **El progreso se guarda siempre**: estrellas, puntos, nivel, misiones completadas (con la mejor marca), medallas por mundo y la última misión jugada se guardan en el navegador (`localStorage`, clave `mision-tercero-progreso-v1`) y siguen ahí al volver. Hay un botón «Seguir jugando» para retomar la última misión y «Borrar mi progreso» en el pie (tocar dos veces para confirmar).
 - **Corazones, sonidos y bandera final** con trofeo en cada nivel. Sin castigos duros: si golpea el bloque malo, se marca con una X y puede probar otro.
 - **Móvil, tablet y ordenador** (controles táctiles y de teclado). Funciona sin conexión (PWA con `sw.js`).
 

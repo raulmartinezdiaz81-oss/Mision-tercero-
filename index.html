@@ -27,6 +27,7 @@
     </nav>
     <div class="hud" id="hud" aria-label="Estrellas ganadas">
       <span class="hud-star">★ <span id="hudStars">0</span></span>
+      <span class="hud-points"><span id="hudPoints">0</span> pts</span>
       <small>Nivel <span id="hudLevel">1</span></small>
     </div>
   </div>
@@ -70,6 +71,28 @@
 </div>
 
 <main class="wrap">
+
+  <section id="progreso" aria-label="Tu progreso">
+    <div class="progress-card">
+      <div class="progress-head">
+        <span class="sec-tag">Tu progreso</span>
+        <h2>¡Sigue así, explorador!</h2>
+        <p>Tu progreso se guarda siempre en este dispositivo: estrellas, puntos y misiones completadas seguirán aquí cuando vuelvas.</p>
+      </div>
+      <div class="progress-stats">
+        <div><b>★ <span id="progStars">0</span></b><span>estrellas</span></div>
+        <div><b><span id="progPoints">0</span></b><span>puntos</span></div>
+        <div><b>Nivel <span id="progLevel">1</span></b><span id="progNext">Faltan 1000 puntos para el nivel 2</span></div>
+        <div><b><span id="progMissions">0 / 25</span></b><span>misiones</span></div>
+        <div><b><span id="progMedals">0 / 5</span></b><span>medallas 🏅</span></div>
+      </div>
+      <div class="level-bar" role="progressbar" aria-label="Progreso al siguiente nivel"><i id="progBarFill"></i></div>
+      <div class="progress-actions">
+        <button class="btn btn-yellow" type="button" id="resumeBtn" hidden><span id="resumeLabel">Seguir jugando</span></button>
+      </div>
+      <p class="reset-msg" id="resetMsg" aria-live="polite"></p>
+    </div>
+  </section>
 
   <section id="mundos">
     <div class="sec-head">
@@ -116,7 +139,7 @@
 ├─ <span class="dir">css/</span>
 │  └─ styles.css     <span class="cm">← todo el estilo</span>
 ├─ <span class="dir">js/</span>
-│  ├─ app.js         <span class="cm">← mundos, misiones, preguntas, sonidos</span>
+│  ├─ app.js         <span class="cm">← mundos, misiones, preguntas, sonidos, progreso guardado</span>
 │  └─ <span class="dir">games/</span>
 │     ├─ zorro.js    <span class="cm">← motor: correr, saltar, puertas</span>
 │     └─ zorro-draw.js <span class="cm">← dibujo del nivel (canvas)</span>
@@ -213,7 +236,9 @@
     </div>
   </section>
 
-  <footer>Misión Tercero · Tercero de primaria — juega en raulmartinezdiaz81-oss.github.io/Mision-tercero-/</footer>
+  <footer>Misión Tercero · Tercero de primaria — juega en raulmartinezdiaz81-oss.github.io/Mision-tercero-/
+    <div class="footer-actions"><button class="link-btn" type="button" id="resetProgressBtn">Borrar mi progreso</button></div>
+  </footer>
 </main>
 
 <!-- Ventana del juego: se abre encima de la página -->

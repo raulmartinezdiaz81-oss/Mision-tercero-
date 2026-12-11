@@ -1,5 +1,5 @@
 /* Misión Tercero — service worker sencillo para jugar offline (PWA). */
-const CACHE = 'mision-tercero-v2';
+const CACHE = 'mision-tercero-v3';
 const FILES = [
   'index.html', 'css/styles.css',
   'js/app.js', 'js/games/zorro.js', 'js/games/zorro-draw.js',
