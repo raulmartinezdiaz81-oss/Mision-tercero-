@@ -1,5 +1,5 @@
 /* Misión Tercero — datos (mundos, misiones, preguntas), utilidades,
-   sonidos, estrellas y mapa de mundos. */
+   sonidos, estrellas, progreso guardado y mapa de mundos. */
 "use strict";
 var $ = function(id){ return document.getElementById(id); };
 function shuffle(a){ a=a.slice(); for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i];a[i]=a[j];a[j]=t; } return a; }
@@ -239,91 +239,377 @@ function missionQuestions(world, missionIdx){
   return out;
 }
 
-/* ================= Progreso guardado (siempre) =================
-   Se guarda en localStorage con la clave mision-tercero-progreso-v1
-   y se recupera al cargar la página, para que las estrellas, los
-   puntos, las misiones y las medallas no se pierdan al cerrar la web. */
-var PROGRESS_KEY="mision-tercero-progreso-v1";
-function defaultProgress(){
-  return {stars:0, points:0, level:1, completed:{}, unlocked:{}, medals:{},
-    totals:{missions:0, stars:0, correct:0, stomps:0, wins:0}, last:null};
+/* ================= Progreso guardado (localStorage) =================
+   Se guarda todo, siempre, en este dispositivo: estrellas, puntos,
+   nivel, misiones completadas, desbloqueos (siguiente misión, niveles
+   y medallas de mundo), totales y la última misión jugada. Se guarda
+   en cada premio y se restaura al cargar la página. */
+var SAVE_KEY="mision-tercero-progreso-v1";
+var saveDirty=false;
+/* En la vista previa dentro de la app el almacenamiento puede estar
+   bloqueado o borrarse al cerrar: antes eso fallaba en silencio y el
+   progreso se perdía sin aviso. Ahora se comprueba de verdad (escribir
+   y leer de vuelta) y, si no se puede guardar aquí, se avisa en la
+   página y se ofrece el código de progreso para recuperarlo siempre. */
+function probeStorage(){
+  try{
+    var k=SAVE_KEY+"-test";
+    window.localStorage.setItem(k,"1");
+    var ok=window.localStorage.getItem(k)==="1";
+    window.localStorage.removeItem(k);
+    return ok;
+  }catch(e){ return false; }
 }
-var progress=defaultProgress();
-function levelFor(points){ return Math.floor(points/1000)+1; }
+var storageAvailable=probeStorage();
+var lastSaveVerified=null;
+function updateSaveStatus(){
+  var el=$("saveStatus"); if(!el) return;
+  if(lastSaveVerified===true){
+    el.className=""; el.id="saveStatus";
+    el.textContent="✓ Progreso guardado en este navegador. Copia tu código por si cambias de móvil o de navegador.";
+  }else if(!storageAvailable||lastSaveVerified===false){
+    el.className="warn";
+    el.textContent="⚠️ Aquí el navegador no deja guardar el progreso entre visitas. Copia tu código de progreso y pégalo al volver para recuperarlo todo.";
+  }else{
+    el.className="";
+    el.textContent="El progreso se guarda en este navegador; copia tu código para no perderlo nunca.";
+  }
+}
+function cleanNum(v){ v=Math.floor(Number(v)); return isFinite(v)&&v>0?v:0; }
+function defaultProgress(){
+  var p={version:1,stars:0,points:0,level:1,completed:{},
+    unlocked:{worlds:[],missions:{},levels:[1],medals:[]},
+    totals:{coins:0,gates:0,stomps:0,wins:0},lastPlayed:null,updatedAt:null};
+  WORLDS.forEach(function(w){ p.unlocked.worlds.push(w.id); p.unlocked.missions[w.id]=[0]; });
+  return p;
+}
+function deriveUnlocked(p){
+  p.level=Math.floor(p.stars/100)+1;
+  var medals=[];
+  WORLDS.forEach(function(w){
+    var done=0;
+    if(!Array.isArray(p.unlocked.missions[w.id])) p.unlocked.missions[w.id]=[0];
+    w.missions.forEach(function(m,i){
+      if(p.completed[w.id+":"+i]){
+        done++;
+        if(i+1<w.missions.length && p.unlocked.missions[w.id].indexOf(i+1)<0)
+          p.unlocked.missions[w.id].push(i+1);
+      }
+    });
+    p.unlocked.missions[w.id].sort(function(a,b){ return a-b; });
+    if(done>=w.missions.length) medals.push(w.id);
+  });
+  p.unlocked.medals=medals;
+  p.unlocked.levels=[];
+  for(var l=1;l<=p.level;l++) p.unlocked.levels.push(l);
+  return p;
+}
+function sanitizeProgress(raw){
+  var p=defaultProgress();
+  if(!raw||typeof raw!=="object") return deriveUnlocked(p);
+  p.stars=cleanNum(raw.stars);
+  p.points=cleanNum(raw.points);
+  if(!p.points&&p.stars) p.points=p.stars*10;
+  if(raw.completed&&typeof raw.completed==="object"){
+    WORLDS.forEach(function(w){ w.missions.forEach(function(m,i){
+      var c=raw.completed[w.id+":"+i];
+      if(c&&typeof c==="object"&&cleanNum(c.completions)>0){
+        p.completed[w.id+":"+i]={completions:cleanNum(c.completions),
+          bestCoins:cleanNum(c.bestCoins),
+          bestHearts:Math.min(3,cleanNum(c.bestHearts)),
+          lastCompletedAt:typeof c.lastCompletedAt==="string"?c.lastCompletedAt:null};
+      }else if(c&&typeof c==="object"&&(typeof c.best==="number"||typeof c.hearts==="number"||typeof c.date==="number")){
+        /* Progreso guardado por la versión anterior del repo
+           (misma clave, forma {best, hearts, date}): se conserva
+           como una misión completada, para no perder lo jugado. */
+        p.completed[w.id+":"+i]={completions:1,
+          bestCoins:cleanNum(c.best),bestHearts:Math.min(3,cleanNum(c.hearts)),
+          lastCompletedAt:typeof c.date==="number"?new Date(c.date).toISOString():null};
+      }else if(c===true){
+        p.completed[w.id+":"+i]={completions:1,bestCoins:0,bestHearts:0,lastCompletedAt:null};
+      }
+    }); });
+  }
+  if(raw.unlocked&&raw.unlocked.missions&&typeof raw.unlocked.missions==="object"){
+    WORLDS.forEach(function(w){
+      var list=raw.unlocked.missions[w.id];
+      if(Array.isArray(list)) list.forEach(function(i){
+        i=cleanNum(i);
+        if(i<w.missions.length&&p.unlocked.missions[w.id].indexOf(i)<0)
+          p.unlocked.missions[w.id].push(i);
+      });
+    });
+  }
+  if(raw.totals&&typeof raw.totals==="object"){
+    ["coins","gates","stomps","wins"].forEach(function(k){ p.totals[k]=cleanNum(raw.totals[k]); });
+    if(typeof raw.totals.correct==="number") p.totals.gates=Math.max(p.totals.gates,cleanNum(raw.totals.correct));
+  }
+  if(raw.lastPlayed&&typeof raw.lastPlayed==="object"){
+    var lw=worldById(raw.lastPlayed.worldId);
+    if(lw.id===raw.lastPlayed.worldId){
+      var mi=cleanNum(raw.lastPlayed.missionIdx);
+      if(mi<lw.missions.length) p.lastPlayed={worldId:lw.id,missionIdx:mi};
+    }
+  }
+  else if(raw.last&&typeof raw.last==="object"){
+    /* Última misión de la versión anterior: {world, mission} */
+    var lw2=worldById(raw.last.world);
+    if(lw2.id===raw.last.world){
+      var mi2=cleanNum(raw.last.mission);
+      if(mi2<lw2.missions.length) p.lastPlayed={worldId:lw2.id,missionIdx:mi2};
+    }
+  }
+  p.updatedAt=typeof raw.updatedAt==="string"?raw.updatedAt:null;
+  return deriveUnlocked(p);
+}
 function loadProgress(){
   try{
-    var raw=localStorage.getItem(PROGRESS_KEY);
-    if(!raw) return;
-    var p=JSON.parse(raw);
-    if(!p || typeof p!=="object") return;
-    progress=defaultProgress();
-    if(typeof p.stars==="number" && p.stars>0) progress.stars=Math.floor(p.stars);
-    if(typeof p.points==="number" && p.points>0) progress.points=Math.floor(p.points);
-    if(p.completed && typeof p.completed==="object") progress.completed=p.completed;
-    if(p.unlocked && typeof p.unlocked==="object") progress.unlocked=p.unlocked;
-    if(p.medals && typeof p.medals==="object") progress.medals=p.medals;
-    if(p.totals && typeof p.totals==="object"){
-      var t=p.totals;
-      progress.totals.missions=t.missions|0; progress.totals.stars=t.stars|0;
-      progress.totals.correct=t.correct|0; progress.totals.stomps=t.stomps|0;
-      progress.totals.wins=t.wins|0;
+    var raw=window.localStorage.getItem(SAVE_KEY);
+    if(raw) return sanitizeProgress(JSON.parse(raw));
+  }catch(e){ /* almacenamiento no disponible: se juega en memoria */ }
+  return defaultProgress();
+}
+var save=loadProgress();
+var totalStars=save.stars, totalPoints=save.points;
+var currentWorldId="mates";
+function persistProgress(){
+  save.stars=totalStars; save.points=totalPoints;
+  deriveUnlocked(save);
+  save.updatedAt=new Date().toISOString();
+  try{
+    var raw=JSON.stringify(save);
+    window.localStorage.setItem(SAVE_KEY,raw);
+    /* Leer de vuelta: solo se da por guardado si lo leído coincide */
+    var back=JSON.parse(window.localStorage.getItem(SAVE_KEY));
+    lastSaveVerified=!!back&&back.stars===save.stars&&
+      back.points===save.points&&back.updatedAt===save.updatedAt;
+    storageAvailable=lastSaveVerified;
+    if(lastSaveVerified) saveDirty=false;
+  }catch(e){
+    lastSaveVerified=false; storageAvailable=false;
+  }
+  updateSaveStatus();
+  return lastSaveVerified;
+}
+function completedCount(){ return Object.keys(save.completed).length; }
+function worldCompletedCount(worldId){
+  var n=0;
+  worldById(worldId).missions.forEach(function(m,i){ if(save.completed[worldId+":"+i]) n++; });
+  return n;
+}
+function fmt(n){ return n.toLocaleString("es-ES"); }
+function refreshProgressUI(skipPanel){
+  deriveUnlocked(save);
+  updateSaveStatus();
+  $("hudStars").textContent=fmt(totalStars);
+  $("modalStars").textContent=fmt(totalStars);
+  $("hudLevel").textContent=save.level;
+  if($("hudPoints")) $("hudPoints").textContent=fmt(totalPoints);
+  if($("progStars")){
+    $("progStars").textContent=fmt(totalStars);
+    $("progPoints").textContent=fmt(totalPoints);
+    $("progMissions").textContent=completedCount()+"/25";
+    $("progLevel").textContent=save.level;
+    $("progBarFill").style.width=(totalStars%100)+"%";
+    $("progNext").textContent="Te faltan "+(100-(totalStars%100))+
+      " ★ para el nivel "+(save.level+1);
+  }
+  document.querySelectorAll("[data-world-count]").forEach(function(el){
+    var done=worldCompletedCount(el.getAttribute("data-world-count"));
+    el.textContent=done>=5?"🏅 Mundo completado · 5/5":
+      done>0?"✓ "+done+"/5 misiones completadas":"5 MISIONES";
+  });
+  document.querySelectorAll("[data-launcher-progress]").forEach(function(el){
+    var done=worldCompletedCount(el.getAttribute("data-launcher-progress"));
+    el.hidden=!done;
+    el.textContent=done>=5?"🏅 Mundo completado":"✓ "+done+"/5 misiones completadas";
+  });
+  var lp=save.lastPlayed;
+  ["continueBtn","navPlayBtn"].forEach(function(id){
+    var b=$(id); if(!b) return;
+    b.setAttribute("data-open-level",lp?lp.worldId:"mates");
+    b.setAttribute("data-mission",lp?String(lp.missionIdx):"0");
+  });
+  var cb=$("continueBtn");
+  if(cb){
+    if(lp){
+      var w=worldById(lp.worldId);
+      cb.textContent="▶ Seguir jugando";
+      cb.title=w.subject+" · "+w.missions[lp.missionIdx].n;
+      cb.setAttribute("aria-label","Seguir jugando: "+w.subject+" · "+w.missions[lp.missionIdx].n);
+    }else{
+      cb.textContent="▶ Jugar con el zorro";
+      cb.removeAttribute("title");
+      cb.removeAttribute("aria-label");
     }
-    if(p.last && p.last.world && typeof p.last.mission==="number") progress.last=p.last;
-    progress.level=levelFor(progress.points);
-  }catch(e){ progress=defaultProgress(); }
+  }
+  if(!skipPanel && typeof renderWorld==="function" &&
+     $("missionPanel") && $("missionPanel").innerHTML)
+    renderWorld(worldById(currentWorldId));
 }
-function saveProgress(){
-  try{ localStorage.setItem(PROGRESS_KEY, JSON.stringify(progress)); }catch(e){}
-}
-function missionKey(worldId,missionIdx){ return worldId+":"+missionIdx; }
-function nextMissionIndex(worldId){
-  var w=worldById(worldId), i;
-  for(i=0;i<w.missions.length;i++) if(!progress.completed[missionKey(worldId,i)]) return i;
-  return w.missions.length;
-}
-function progressCorrect(){ progress.totals.correct++; saveProgress(); }
-function progressStomp(){ progress.totals.stomps++; saveProgress(); }
-function progressLast(worldId,missionIdx){
-  progress.last={world:worldId, mission:missionIdx};
-  saveProgress();
-}
-function completeMission(worldId,missionIdx,runStars,hearts){
-  var key=missionKey(worldId,missionIdx);
-  var prev=progress.completed[key];
-  var best=prev ? Math.max(prev.best||0, runStars||0) : (runStars||0);
-  progress.completed[key]={best:best, hearts:hearts, date:Date.now()};
-  progress.totals.missions=Object.keys(progress.completed).length;
-  progress.totals.wins++;
+function recordLastPlayed(worldId,missionIdx){
   var w=worldById(worldId);
-  progress.unlocked[worldId]=nextMissionIndex(worldId);
-  var allDone=true;
-  for(var i=0;i<w.missions.length;i++) if(!progress.completed[missionKey(worldId,i)]) allDone=false;
-  if(allDone) progress.medals[worldId]={date:Date.now()};
-  saveProgress();
-  renderProgress();
-  renderWorld(w);
+  if(w.id!==worldId) return;
+  missionIdx=Math.max(0,Math.min(cleanNum(missionIdx),w.missions.length-1));
+  if(!save.lastPlayed||save.lastPlayed.worldId!==worldId||
+     save.lastPlayed.missionIdx!==missionIdx){
+    save.lastPlayed={worldId:worldId,missionIdx:missionIdx};
+    saveDirty=true; persistProgress(); refreshProgressUI(true);
+  }
 }
-function resetProgress(){
-  try{ localStorage.removeItem(PROGRESS_KEY); }catch(e){}
-  progress=defaultProgress();
-  saveProgress();
-  renderProgress();
-  renderWorld(currentWorld);
-  var msg=$("resetMsg");
-  if(msg) msg.textContent="Progreso borrado. ¡A empezar de cero, explorador!";
+function markMissionCompleted(worldId,missionIdx,coins,hearts){
+  var key=worldId+":"+missionIdx, prev=save.completed[key];
+  save.completed[key]={
+    completions:(prev?prev.completions:0)+1,
+    bestCoins:Math.max(prev?prev.bestCoins:0,cleanNum(coins)),
+    bestHearts:Math.max(prev?prev.bestHearts:0,Math.min(3,cleanNum(hearts))),
+    lastCompletedAt:new Date().toISOString()};
+  save.totals.wins++;
+  save.lastPlayed={worldId:worldId,missionIdx:missionIdx};
+  deriveUnlocked(save);
+  saveDirty=true; persistProgress(); refreshProgressUI(true);
+  var w=worldById(worldId);
+  return {firstTime:!prev,
+    worldComplete:worldCompletedCount(worldId)>=w.missions.length,
+    nextMission:missionIdx+1<w.missions.length?w.missions[missionIdx+1].n:null};
 }
+/* Si se juega en otra pestaña, este mapa se pone al día solo */
+window.addEventListener("storage",function(e){
+  if(e.key!==SAVE_KEY) return;
+  try{
+    save=e.newValue?sanitizeProgress(JSON.parse(e.newValue)):defaultProgress();
+  }catch(err){ return; }
+  totalStars=save.stars; totalPoints=save.points;
+  refreshProgressUI();
+});
+document.addEventListener("visibilitychange",function(){
+  if(document.hidden&&saveDirty) persistProgress();
+});
+window.addEventListener("beforeunload",function(){
+  if(saveDirty) persistProgress();
+});
+window.addEventListener("pagehide",function(){
+  if(saveDirty) persistProgress();
+});
+/* Borrar el progreso: dos pulsaciones, para que no sea un accidente */
+var resetArmed=false, resetTimer=null, resetBtn=$("resetProgress");
+if(resetBtn) resetBtn.addEventListener("click",function(){
+  if(!resetArmed){
+    resetArmed=true;
+    resetBtn.textContent="¿Seguro? Pulsa otra vez para borrar todo el progreso";
+    resetBtn.classList.add("armed");
+    resetTimer=setTimeout(function(){
+      resetArmed=false;
+      resetBtn.textContent="Borrar mi progreso";
+      resetBtn.classList.remove("armed");
+    },4000);
+    return;
+  }
+  clearTimeout(resetTimer);
+  resetArmed=false;
+  resetBtn.textContent="Borrar mi progreso";
+  resetBtn.classList.remove("armed");
+  try{ window.localStorage.removeItem(SAVE_KEY); }catch(e){}
+  save=defaultProgress(); totalStars=0; totalPoints=0; saveDirty=false;
+  lastSaveVerified=null; storageAvailable=probeStorage();
+  refreshProgressUI();
+});
 
-/* ================= Estrellas y sonido ================= */
-function addStars(n, el){
-  n=n||0;
-  progress.stars+=n;
-  progress.points+=n*10;
-  progress.totals.stars+=n;
-  progress.level=levelFor(progress.points);
-  $("hudStars").textContent=progress.stars;
-  $("hudPoints").textContent=progress.points;
-  $("modalStars").textContent=progress.stars;
-  $("hudLevel").textContent=progress.level;
+/* ================= Código de progreso =================
+   Un código copiable con todo el progreso (estrellas, puntos,
+   misiones completadas, desbloqueos y última misión). Es la garantía
+   cuando el navegador no deja guardar entre visitas —como pasa en la
+   vista previa dentro de la app— y sirve para pasar el progreso a
+   otro móvil, a la tablet o a la web. */
+function codeChecksum(s){
+  var h=5381;
+  for(var i=0;i<s.length;i++) h=((h<<5)+h+s.charCodeAt(i))>>>0;
+  return h.toString(36);
+}
+function makeProgressCode(){
+  save.stars=totalStars; save.points=totalPoints;
+  deriveUnlocked(save);
+  var json=JSON.stringify(save);
+  var b64=btoa(unescape(encodeURIComponent(json)))
+    .replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+  return "MT1-"+b64+"."+codeChecksum(json);
+}
+function readProgressCode(code){
+  code=String(code||"").trim().replace(/\s+/g,"");
+  if(code.indexOf("MT1-")!==0) return null;
+  var parts=code.slice(4).split(".");
+  if(parts.length!==2) return null;
+  try{
+    var b64=parts[0].replace(/-/g,"+").replace(/_/g,"/");
+    while(b64.length%4) b64+="=";
+    var json=decodeURIComponent(escape(atob(b64)));
+    if(codeChecksum(json)!==parts[1]) return null;
+    return sanitizeProgress(JSON.parse(json));
+  }catch(e){ return null; }
+}
+function setRestoreMsg(text,cls){
+  var m=$("restoreMsg"); if(!m) return;
+  m.textContent=text; m.className=cls||"";
+}
+var copyCodeBtn=$("copyProgressCode"), toggleRestoreBtn=$("toggleRestore"),
+    restoreBox=$("restoreBox"), codeInput=$("progressCodeInput"),
+    applyCodeBtn=$("applyProgressCode");
+function openRestoreBox(open){
+  if(!restoreBox) return;
+  restoreBox.hidden=!open;
+  if(toggleRestoreBtn) toggleRestoreBtn.setAttribute("aria-expanded",open?"true":"false");
+}
+if(toggleRestoreBtn) toggleRestoreBtn.addEventListener("click",function(){
+  openRestoreBox(restoreBox.hidden);
+  if(!restoreBox.hidden&&codeInput) codeInput.focus();
+});
+if(copyCodeBtn) copyCodeBtn.addEventListener("click",function(){
+  persistProgress();
+  var code=makeProgressCode();
+  function showCode(msg){
+    openRestoreBox(true);
+    if(codeInput){ codeInput.value=code; codeInput.focus(); codeInput.select(); }
+    setRestoreMsg(msg,"good");
+  }
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(code).then(function(){
+      setRestoreMsg("✓ Código copiado. Guárdalo (por ejemplo en una nota) y pégalo aquí al volver para recuperar tu progreso.","good");
+      openRestoreBox(true);
+      if(codeInput) codeInput.value=code;
+    },function(){
+      showCode("No se ha podido copiar solo: mantén pulsado el código y cópialo a mano.");
+    });
+  }else{
+    showCode("Mantén pulsado el código y cópialo a mano para guardarlo.");
+  }
+});
+if(applyCodeBtn) applyCodeBtn.addEventListener("click",function(){
+  var restored=readProgressCode(codeInput?codeInput.value:"");
+  if(!restored){
+    setRestoreMsg("Ese código no vale: cópialo entero, sin que falte ningún trozo, y vuelve a intentarlo.","bad");
+    return;
+  }
+  save=restored; totalStars=save.stars; totalPoints=save.points;
+  saveDirty=true; persistProgress();
+  refreshProgressUI();
+  setRestoreMsg("✓ Progreso recuperado: ★ "+fmt(totalStars)+" estrellas, "+
+    fmt(totalPoints)+" puntos y "+completedCount()+"/25 misiones completadas."+
+    (lastSaveVerified?" Ya ha quedado guardado en este navegador.":
+     " Aquí no se puede guardar entre visitas, así que guarda el código para la próxima vez."),"good");
+});
+
+/* ================= Estrellas, puntos y sonido ================= */
+function addStars(n, el, kind){
+  n=cleanNum(n);
+  if(!n) return;
+  totalStars+=n;
+  totalPoints+=n*10;
+  if(kind==="coin") save.totals.coins++;
+  else if(kind==="gate") save.totals.gates++;
+  else if(kind==="stomp") save.totals.stomps++;
+  saveDirty=true;
+  persistProgress();
+  refreshProgressUI(true);
   var hud=$("hud"); hud.classList.remove("pop"); void hud.offsetWidth; hud.classList.add("pop");
   if(el){
     var r=el.getBoundingClientRect(), f=document.createElement("div");
@@ -332,8 +618,6 @@ function addStars(n, el){
     document.body.appendChild(f);
     setTimeout(function(){ f.remove(); },1200);
   }
-  saveProgress();
-  renderProgress();
 }
 function confetti(){
   if(REDUCED) return;
@@ -383,8 +667,8 @@ WORLDS.forEach(function(w,i){
   b.className="world "+w.cls+(i===0?" active":"");
   b.setAttribute("role","tab");
   b.setAttribute("aria-label","Ver las misiones de "+w.subject);
-  b.innerHTML='<span class="w-check">✓</span><span class="w-medal" data-medal="'+w.id+'"></span><span class="w-badge">'+w.badge+'</span><h3>'+w.name+'</h3><p>'+w.subject+'</p>'+
-    '<span class="w-count" data-wcount="'+w.id+'">5 MISIONES</span>';
+  b.innerHTML='<span class="w-check">✓</span><span class="w-badge">'+w.badge+'</span><h3>'+w.name+'</h3><p>'+w.subject+'</p>'+
+    '<span class="w-count" data-world-count="'+w.id+'">5 MISIONES</span>';
   b.addEventListener("click",function(){
     worldsEl.querySelectorAll(".world").forEach(function(x){ x.classList.remove("active"); });
     b.classList.add("active");
@@ -399,7 +683,8 @@ WORLDS.forEach(function(w,i){
   l.setAttribute("data-open-level",w.id);
   l.setAttribute("data-mission","0");
   l.innerHTML='<span class="l-block" aria-hidden="true">?</span><h3>'+w.subject+'</h3><p>'+w.desc+'</p>'+
-    '<span class="l-play">▶ Jugar este mundo</span><span class="l-done" data-wdone="'+w.id+'"></span>';
+    '<span class="l-play">▶ Jugar este mundo</span>'+
+    '<span class="l-progress" data-launcher-progress="'+w.id+'" hidden></span>';
   launchersEl.appendChild(l);
 
   var chip=document.createElement("button");
@@ -411,95 +696,31 @@ WORLDS.forEach(function(w,i){
   chip.setAttribute("data-chip",w.id);
   chipsEl.appendChild(chip);
 });
-var currentWorld=WORLDS[0];
 function renderWorld(w){
-  currentWorld=w;
-  var medal=progress.medals[w.id]?" 🏅 ¡Medalla de este mundo conseguida!":"";
+  currentWorldId=w.id;
+  var done=worldCompletedCount(w.id);
   var html="<h3>"+w.name+" · "+w.subject+"</h3><p class='mp-sub'>"+w.desc+
-    " Toca una misión y se abrirá el juego del zorro en una ventana."+medal+"</p><div class='missions'>";
+    " Toca una misión y se abrirá el juego del zorro en una ventana."+
+    (done?" Llevas "+done+"/5 misiones completadas en este mundo."+
+      (done>=5?" 🏅 ¡Medalla conseguida!":""):"")+
+    "</p><div class='missions'>";
   w.missions.forEach(function(m,i){
-    var done=progress.completed[missionKey(w.id,i)];
-    var next=nextMissionIndex(w.id);
-    var status, cls="";
-    if(done){ status="✓ Completada · mejor: "+done.best+" ★"; cls=" done"; }
-    else if(i===next){ status="★ Desbloqueada · ¡a por ella!"; cls=" next"; }
-    else { status="▶ Jugar"; }
-    html+="<button type='button' class='mission"+cls+"' data-open-level='"+w.id+"' data-mission='"+i+"'>"+
-      "<span class='m-num'>MISIÓN "+(i+1)+"</span><h4>"+m.n+"</h4><p>"+m.d+"</p>"+
-      "<span class='m-skill'>"+m.s+"</span><span class='m-status'>"+status+"</span><span class='m-play'>▶ Jugar</span></button>";
+    var c=save.completed[w.id+":"+i];
+    var unlocked=save.unlocked.missions[w.id]&&
+      save.unlocked.missions[w.id].indexOf(i)>=0;
+    var badge=c?"<span class='m-done'>✓ Completada"+
+        (c.completions>1?" ×"+c.completions:"")+"</span>":
+      (unlocked&&i>0?"<span class='m-new'>★ Desbloqueada</span>":"");
+    var best=c&&c.bestCoins?
+      "<span class='m-best'>Mejor marca: "+c.bestCoins+" ★ cogidas</span>":"";
+    html+="<button type='button' class='mission"+(c?" completed":"")+
+      "' data-open-level='"+w.id+"' data-mission='"+i+"'>"+
+      "<span class='m-num'>MISIÓN "+(i+1)+"</span>"+badge+"<h4>"+m.n+"</h4><p>"+m.d+"</p>"+
+      "<span class='m-skill'>"+m.s+"</span><span class='m-play'>"+
+      (c?"▶ Jugar otra vez":"▶ Jugar")+"</span>"+best+"</button>";
   });
   panelEl.innerHTML=html+"</div>";
 }
 renderWorld(WORLDS[0]);
-
-/* ================= Resumen de progreso y «Seguir jugando» ================= */
-function renderProgress(){
-  var stars=progress.stars, points=progress.points, level=progress.level;
-  var intoLevel=points-(level-1)*1000;
-  var pct=Math.min(100,Math.round(intoLevel/10));
-  var set=function(id,txt){ var el=$(id); if(el) el.textContent=txt; };
-  set("progStars",stars);
-  set("progPoints",points);
-  set("progLevel",level);
-  set("progMissions",progress.totals.missions+" / 25");
-  set("progMedals",Object.keys(progress.medals).length+" / 5");
-  set("progNext","Faltan "+(1000-intoLevel)+" puntos para el nivel "+(level+1));
-  var bar=$("progBarFill"); if(bar) bar.style.width=pct+"%";
-  var resume=$("resumeBtn");
-  if(resume){
-    if(progress.last){
-      var w=worldById(progress.last.world);
-      var m=w.missions[Math.max(0,Math.min(progress.last.mission,w.missions.length-1))];
-      resume.hidden=false;
-      resume.setAttribute("data-open-level",w.id);
-      resume.setAttribute("data-mission",String(progress.last.mission));
-      set("resumeLabel","▶ Seguir jugando: "+m.n+" · "+w.subject);
-    }else resume.hidden=true;
-  }
-  document.querySelectorAll("[data-medal]").forEach(function(el){
-    el.textContent=progress.medals[el.getAttribute("data-medal")]?"🏅":"";
-  });
-  document.querySelectorAll("[data-wcount]").forEach(function(el){
-    var wid=el.getAttribute("data-wcount"), w=worldById(wid), done=0;
-    for(var i=0;i<w.missions.length;i++) if(progress.completed[missionKey(wid,i)]) done++;
-    el.textContent=done===0?"5 MISIONES":done+" / 5 COMPLETADAS"+(progress.medals[wid]?" · 🏅 MEDALLA":"");
-  });
-  document.querySelectorAll("[data-wdone]").forEach(function(el){
-    var wid=el.getAttribute("data-wdone"), w=worldById(wid), done=0;
-    for(var i=0;i<w.missions.length;i++) if(progress.completed[missionKey(wid,i)]) done++;
-    el.textContent=done>0?done+" ✓ completada"+(done>1?"s":""):"";
-  });
-}
-
-/* Borrar mi progreso: hay que tocar dos veces para confirmar. */
-var resetBtn=$("resetProgressBtn");
-if(resetBtn){
-  var resetArmed=false, resetTimer=null;
-  resetBtn.addEventListener("click",function(){
-    if(!resetArmed){
-      resetArmed=true;
-      resetBtn.textContent="¿Seguro? Toca otra vez para borrarlo todo";
-      resetBtn.classList.add("armed");
-      resetTimer=setTimeout(function(){
-        resetArmed=false;
-        resetBtn.textContent="Borrar mi progreso";
-        resetBtn.classList.remove("armed");
-      },4000);
-    }else{
-      clearTimeout(resetTimer);
-      resetArmed=false;
-      resetBtn.textContent="Borrar mi progreso";
-      resetBtn.classList.remove("armed");
-      resetProgress();
-    }
-  });
-}
-
-/* ================= Arranque: recuperar el progreso guardado ================= */
-loadProgress();
-$("hudStars").textContent=progress.stars;
-$("hudPoints").textContent=progress.points;
-$("modalStars").textContent=progress.stars;
-$("hudLevel").textContent=progress.level;
-renderWorld(currentWorld);
-renderProgress();
+/* Restaura el progreso guardado en toda la página al cargar */
+refreshProgressUI();

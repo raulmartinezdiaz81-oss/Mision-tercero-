@@ -18,37 +18,6 @@ button:focus-visible,a:focus-visible{outline:4px solid rgba(47,140,255,.55);outl
 .wrap{max-width:1140px;margin:0 auto;padding:0 16px}
 figure{margin:0}
 
-/* ---------- Tu progreso (guardado siempre) ---------- */
-.progress-card{background:#fff;border:2px solid var(--line);border-radius:var(--radius);
-  box-shadow:var(--shadow);padding:28px;margin-top:20px}
-.progress-head h2{font-size:clamp(1.6rem,4vw,2.2rem);font-weight:700}
-.progress-head p{color:var(--muted);font-weight:700;margin-top:8px;max-width:70ch}
-.progress-stats{display:flex;gap:10px;margin-top:20px;flex-wrap:wrap}
-.progress-stats div{background:#f7fcff;border:2px solid var(--line);border-radius:16px;
-  padding:11px 16px;box-shadow:0 8px 18px rgba(23,72,110,.08)}
-.progress-stats b{font-family:"Fredoka",sans-serif;font-size:1.28rem;display:block;color:#e07b1f}
-.progress-stats span{font-size:.82rem;font-weight:900;color:var(--muted)}
-.level-bar{height:16px;border-radius:999px;background:#e8f5ff;border:2px solid var(--line);
-  overflow:hidden;margin-top:18px}
-.level-bar i{display:block;height:100%;width:0;border-radius:999px;
-  background:linear-gradient(90deg,#ffe27a,var(--yellow),var(--orange));transition:width .5s ease}
-.progress-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:18px}
-.reset-msg{min-height:22px;color:var(--muted);font-weight:800;margin-top:12px}
-.hud-points{font-weight:900;color:#8a6408}
-.world .w-medal{position:absolute;top:12px;right:50px;font-size:1.3rem;line-height:1}
-.launcher .l-done{display:block;margin-top:10px;font-size:.86rem;font-weight:900;color:#fff;opacity:.95}
-.mission.done{border-color:#3ee08a;background:#f2fdf6}
-.mission.next{border-color:var(--yellow);background:#fffdf4;box-shadow:0 14px 28px rgba(255,180,40,.18)}
-.mission .m-status{display:block;margin-top:12px;font-size:.86rem;font-weight:900;color:#0d7a44}
-.mission.next .m-status{color:#8a6408}
-.footer-actions{margin-top:14px}
-.link-btn{background:none;border:none;text-decoration:underline;color:var(--muted);
-  font-weight:800;font-size:.95rem;padding:6px 10px;min-height:36px}
-.link-btn.armed{color:#d63c47;font-weight:900}
-@media (max-width:720px){
-  .progress-card{padding:22px}
-}
-
 /* ---------- Barra superior ---------- */
 .topbar{position:sticky;top:0;z-index:60;background:rgba(255,255,255,.88);
   backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
@@ -194,6 +163,57 @@ section{padding:56px 0 6px;scroll-margin-top:84px}
   font-size:.86rem;font-weight:700;background:linear-gradient(160deg,#ffe27a,var(--yellow));
   color:#6b4a00;border-radius:999px;padding:7px 14px;box-shadow:0 3px 0 #c98a00;
   font-family:"Fredoka",sans-serif}
+.mission{position:relative}
+.mission.completed{border-color:#7ed491;background:linear-gradient(180deg,#f2fff4,#ffffff)}
+.mission.completed:hover{border-color:#23a83e;background:#f7fff8}
+.m-done,.m-new{display:inline-block;margin-left:8px;font-size:.78rem;font-weight:900;
+  border-radius:999px;padding:3px 10px;vertical-align:2px}
+.m-done{background:#dff7e3;color:#0d7a44;border:1.5px solid #9fe3ae}
+.m-new{background:#fff3cf;color:#8a6408;border:1.5px solid #ffd34d}
+.m-best{display:block;margin-top:9px;font-size:.82rem;font-weight:900;color:#0d7a44}
+.launcher .l-progress{display:block;margin-top:10px;font-weight:900;font-size:.88rem}
+
+/* ---------- Progreso guardado ---------- */
+.progress-summary{background:#fff;border:2px solid var(--line);border-radius:var(--radius);
+  box-shadow:var(--shadow);padding:18px 22px;margin-bottom:18px;
+  display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center}
+.ps-main strong{font-family:"Fredoka",sans-serif;font-size:1.22rem;font-weight:700}
+.ps-note{display:block;color:var(--muted);font-weight:700;font-size:.9rem;margin-top:2px}
+.ps-stats{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto}
+.ps-stats span{background:#fff8df;border:2px solid #ffe08a;border-radius:999px;
+  padding:6px 14px;font-weight:800}
+.ps-stats b{font-family:"Fredoka",sans-serif;color:#b97a00}
+.ps-bar{flex:1 1 100%;height:14px;background:#e8f5ff;border:2px solid var(--line);
+  border-radius:999px;overflow:hidden}
+.ps-bar i{display:block;height:100%;width:0;border-radius:999px;
+  background:linear-gradient(90deg,#5fd66a,#ffc93c);transition:width .5s ease}
+.progress-summary small{color:var(--muted);font-weight:800}
+.ps-save-tools{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:8px;align-items:center;
+  border-top:2px dashed var(--line);padding-top:13px}
+#saveStatus{font-weight:900;font-size:.92rem;color:#0d7a44;margin-right:auto}
+#saveStatus.warn{color:#b3261e}
+.ps-tool-btn{background:#fff;border:2px solid var(--line);border-radius:999px;
+  padding:8px 16px;font-weight:900;font-size:.92rem;min-height:42px;
+  transition:border-color .2s,transform .15s}
+.ps-tool-btn:hover{border-color:var(--blue);transform:translateY(-1px)}
+.ps-tool-btn.primary{background:linear-gradient(160deg,#ffe27a,var(--yellow));color:#6b4a00;
+  border-color:#ffd34d;box-shadow:0 3px 0 #c98a00}
+#restoreBox{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start}
+#restoreBox label{flex:1 1 260px;font-weight:800;font-size:.92rem;color:var(--muted)}
+#progressCodeInput{display:block;width:100%;margin-top:6px;border:2px solid var(--line);
+  border-radius:14px;padding:10px 12px;font-family:ui-monospace,Consolas,monospace;
+  font-size:.85rem;color:var(--ink);resize:vertical;min-height:58px}
+#restoreMsg{flex:1 1 100%;font-weight:900;font-size:.92rem}
+#restoreMsg.good{color:#0d7a44}
+#restoreMsg.bad{color:#b3261e}
+.reset-progress{margin-top:16px;background:none;border:2px solid var(--line);color:var(--muted);
+  border-radius:999px;padding:7px 16px;font-weight:800;min-height:40px}
+.reset-progress:hover{border-color:#ff8a94;color:#d63c47}
+.reset-progress.armed{border-color:#ff8a94;color:#d63c47;background:#fff0f1}
+@media (max-width:720px){
+  .hud-points{display:none}
+  .ps-stats{margin-left:0}
+}
 
 /* ---------- Cómo se juega + niveles ---------- */
 .howto{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:18px}
@@ -402,3 +422,4 @@ body.modal-open,html.modal-open{overflow:hidden}
 /* Mascota: la imagen AI no viaja por el push de texto; zorro emoji. */
 .fox-frame{display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#bdefff,#7dd8a8);min-height:220px}
 .fox-emoji{font-size:150px;line-height:1;filter:drop-shadow(0 10px 14px rgba(0,0,0,.25))}
+.hud-points{font-weight:900;color:#8a6408}

@@ -21,13 +21,13 @@
     <div class="brand"><span class="star-badge" aria-hidden="true">★</span> Misión Tercero</div>
     <nav class="navlinks" aria-label="Secciones">
       <a href="#mundos">Mundos</a>
-      <button type="button" data-open-level="mates" data-mission="0">Jugar con el zorro</button>
+      <button type="button" id="navPlayBtn" data-open-level="mates" data-mission="0">Jugar con el zorro</button>
       <a href="#estructura">Estructura</a>
       <a href="#plan">Plan</a>
     </nav>
-    <div class="hud" id="hud" aria-label="Estrellas ganadas">
+    <div class="hud" id="hud" aria-label="Estrellas y puntos ganados">
       <span class="hud-star">★ <span id="hudStars">0</span></span>
-      <span class="hud-points"><span id="hudPoints">0</span> pts</span>
+      <small class="hud-points"><span id="hudPoints">0</span> pts</small>
       <small>Nivel <span id="hudLevel">1</span></small>
     </div>
   </div>
@@ -47,7 +47,7 @@
         <h1>MISIÓN <span class="hl">TERCERO</span></h1>
         <p class="sub">Un juego de plataformas con un zorro explorador: corre, salta, coge estrellas y golpea el bloque con la respuesta correcta para abrir cada puerta.</p>
         <div class="hero-ctas">
-          <button class="btn btn-yellow" type="button" data-open-level="mates" data-mission="0">▶ Jugar con el zorro</button>
+          <button class="btn btn-yellow" type="button" id="continueBtn" data-open-level="mates" data-mission="0">▶ Jugar con el zorro</button>
           <a class="btn btn-white" href="#mundos">Ver los mundos</a>
         </div>
         <div class="hero-stats">
@@ -72,33 +72,36 @@
 
 <main class="wrap">
 
-  <section id="progreso" aria-label="Tu progreso">
-    <div class="progress-card">
-      <div class="progress-head">
-        <span class="sec-tag">Tu progreso</span>
-        <h2>¡Sigue así, explorador!</h2>
-        <p>Tu progreso se guarda siempre en este dispositivo: estrellas, puntos y misiones completadas seguirán aquí cuando vuelvas.</p>
-      </div>
-      <div class="progress-stats">
-        <div><b>★ <span id="progStars">0</span></b><span>estrellas</span></div>
-        <div><b><span id="progPoints">0</span></b><span>puntos</span></div>
-        <div><b>Nivel <span id="progLevel">1</span></b><span id="progNext">Faltan 1000 puntos para el nivel 2</span></div>
-        <div><b><span id="progMissions">0 / 25</span></b><span>misiones</span></div>
-        <div><b><span id="progMedals">0 / 5</span></b><span>medallas 🏅</span></div>
-      </div>
-      <div class="level-bar" role="progressbar" aria-label="Progreso al siguiente nivel"><i id="progBarFill"></i></div>
-      <div class="progress-actions">
-        <button class="btn btn-yellow" type="button" id="resumeBtn" hidden><span id="resumeLabel">Seguir jugando</span></button>
-      </div>
-      <p class="reset-msg" id="resetMsg" aria-live="polite"></p>
-    </div>
-  </section>
-
   <section id="mundos">
     <div class="sec-head">
       <span class="sec-tag">El mapa</span>
       <h2>Cinco mundos, <span class="hl">uno por asignatura</span></h2>
       <p>Elige un mundo para ver sus misiones. Toca cualquier misión y el juego del zorro se abrirá en una ventana nueva, encima de la página.</p>
+    </div>
+    <div class="progress-summary" aria-label="Tu progreso guardado">
+      <div class="ps-main">
+        <strong>Tu progreso</strong>
+        <span class="ps-note">Se guarda en este navegador. Con tu código de progreso puedes recuperarlo siempre, también en otro móvil o en la web.</span>
+      </div>
+      <div class="ps-stats">
+        <span>★ <b id="progStars">0</b> estrellas</span>
+        <span><b id="progPoints">0</b> puntos</span>
+        <span>✓ <b id="progMissions">0/25</b> misiones</span>
+        <span>Nivel <b id="progLevel">1</b></span>
+      </div>
+      <div class="ps-bar" aria-hidden="true"><i id="progBarFill"></i></div>
+      <small id="progNext">Te faltan 100 ★ para el nivel 2</small>
+      <div class="ps-save-tools">
+        <span id="saveStatus" role="status">Comprobando el guardado…</span>
+        <button class="ps-tool-btn" type="button" id="copyProgressCode">Copiar código de progreso</button>
+        <button class="ps-tool-btn" type="button" id="toggleRestore" aria-expanded="false">Recuperar con un código</button>
+        <div id="restoreBox" hidden>
+          <label for="progressCodeInput">Pega aquí tu código de progreso y pulsa «Recuperar progreso». Sirve también para pasar el progreso a otro móvil o a la web.</label>
+          <textarea id="progressCodeInput" rows="2" spellcheck="false" autocomplete="off" placeholder="MT1-…"></textarea>
+          <button class="ps-tool-btn primary" type="button" id="applyProgressCode">Recuperar progreso</button>
+          <span id="restoreMsg" role="status"></span>
+        </div>
+      </div>
     </div>
     <div class="worlds" id="worlds" role="tablist" aria-label="Mundos por asignatura"></div>
     <div class="mission-panel" id="missionPanel"></div>
@@ -181,6 +184,7 @@
         <h3>El zorro y los cinco mundos</h3>
         <ul>
           <li>Mapa de mundos con las estrellas y el nivel</li>
+          <li>Estrellas, puntos y misiones se guardan en el navegador y se recuperan con un código en cualquier dispositivo</li>
           <li>El plataformas del zorro en cada asignatura</li>
           <li>Controles táctiles y de teclado, con sonido</li>
           <li>Publicada con GitHub Pages para abrirla desde cualquier móvil o tablet</li>
@@ -237,7 +241,7 @@
   </section>
 
   <footer>Misión Tercero · Tercero de primaria — juega en raulmartinezdiaz81-oss.github.io/Mision-tercero-/
-    <div class="footer-actions"><button class="link-btn" type="button" id="resetProgressBtn">Borrar mi progreso</button></div>
+    <button class="reset-progress" id="resetProgress" type="button">Borrar mi progreso</button>
   </footer>
 </main>
 

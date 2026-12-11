@@ -44,7 +44,7 @@ function buildLevel(worldId,missionIdx){
   G={
     world:world, mission:mission, missionIdx:missionIdx,
     fox:{x:90,y:GROUND-68,w:48,h:68,vx:0,vy:0,face:1,onGround:true,coyote:0,jumpBuffer:0,inv:0,runT:0,squash:0},
-    hearts:3, coins:0, solved:0, cam:0, time:0, won:false, runStars:0,
+    hearts:3, coins:0, solved:0, cam:0, time:0, won:false,
     gates:[], solids:[], coinsArr:[], enemies:[], particles:[], floats:[],
     checkpointX:90, flagX:0, worldW:0
   };
@@ -77,6 +77,7 @@ function buildLevel(worldId,missionIdx){
   });
   G.flagX=G.gates[G.gates.length-1].x+660;
   G.worldW=G.flagX+380;
+  recordLastPlayed(world.id,missionIdx);
   $("gameModalTitle").textContent="🦊 "+world.subject+" · "+mission.n;
   document.querySelectorAll("[data-chip]").forEach(function(chip){
     chip.classList.toggle("active",chip.getAttribute("data-chip")===world.id);
@@ -96,8 +97,6 @@ function fitCanvas(){
 function openLevel(worldId,missionIdx,trigger){
   lastTrigger=trigger||document.activeElement;
   buildLevel(worldId,missionIdx);
-  progressLast(worldId,missionIdx);
-  renderProgress();
   var modal=$("gameModal");
   modal.hidden=false;
   document.body.classList.add("modal-open");
@@ -117,9 +116,18 @@ function closeGame(){
   document.querySelectorAll(".pad-btn,.jump-btn").forEach(function(b){ b.classList.remove("pressed"); });
   stopLoop();
   tone(520,.12,0,"triangle",.07,340);
-  renderProgress();
-  renderWorld(currentWorld);
-  if(lastTrigger && lastTrigger.focus) lastTrigger.focus({preventScroll:true});
+  /* Al cerrar se guarda otra vez, por si algo quedaba pendiente */
+  if(saveDirty) persistProgress();
+  /* El mapa se pone al día con lo ganado y completado en esta partida */
+  refreshProgressUI();
+  var target=lastTrigger;
+  if(target && !document.contains(target)){
+    var lvl=target.getAttribute&&target.getAttribute("data-open-level");
+    var mis=target.getAttribute&&target.getAttribute("data-mission");
+    target=document.querySelector(
+      ".mission[data-open-level='"+lvl+"'][data-mission='"+mis+"']")||$("continueBtn");
+  }
+  if(target && target.focus) target.focus({preventScroll:true});
   lastTrigger=null;
 }
 /* Un solo sitio escucha todos los botones que abren el juego:
@@ -212,9 +220,7 @@ function solveGate(gate,block){
   burst(block.x+block.w/2,block.y+block.h/2,["#ffe27a","#3ee08a","#ffffff","#ffc93c"],42,330);
   floatText(block.x+block.w/2,block.y-16,"+10 ★","#0d7a44");
   sndGood();
-  addStars(10,$("modalStars"));
-  G.runStars+=10;
-  progressCorrect();
+  addStars(10,$("modalStars"),"gate");
   if(G.solved<G.gates.length){
     setFeedback("✅ ¡Bloque correcto! La puerta se abre… ¡a por la siguiente!","good");
   }else{
@@ -341,8 +347,7 @@ function update(dt){
       c.taken=true; G.coins++; $("coinCount").textContent=G.coins;
       burst(c.x,c.y,["#ffe27a","#ffc93c","#ffffff"],16,210);
       floatText(c.x,c.y-24,"★","#e8a00c");
-      sndCoin(); addStars(2,null);
-      G.runStars+=2;
+      sndCoin(); addStars(2,null,"coin");
     }
   });
   /* bichitos */
@@ -356,9 +361,7 @@ function update(dt){
         en.alive=false; fox.vy=-570; fox.squash=-1;
         burst(en.x+23,en.y+18,["#b18cff","#e6dcff","#ffffff"],26,260);
         floatText(en.x+23,en.y-14,"+5 ★","#0d7a44");
-        sndStomp(); addStars(5,null);
-        G.runStars+=5;
-        progressStomp();
+        sndStomp(); addStars(5,null,"stomp");
         setFeedback("¡Bichito aplastado! +5 estrellas ★","good");
       }else if(fox.inv<=0 && !G.won){
         hurtFox(en);
@@ -381,13 +384,17 @@ function update(dt){
   if(!G.won && G.solved>=G.gates.length && fox.x+fox.w>=G.flagX){
     G.won=true;
     var bonus=20+G.hearts*5;
-    addStars(bonus,$("modalStars"));
-    G.runStars+=bonus;
-    completeMission(G.world.id,G.missionIdx,G.runStars,G.hearts);
+    var doneInfo=markMissionCompleted(G.world.id,G.missionIdx,G.coins,G.hearts);
+    addStars(bonus,$("modalStars"),"win");
     confetti(); sndWin();
     burst(G.flagX,GROUND-190,["#ffe27a","#ff6b9d","#2ee6c8","#ffffff"],60,380);
+    var extra="";
+    if(doneInfo.worldComplete) extra=" 🏅 ¡Mundo completado! Medalla desbloqueada.";
+    else if(doneInfo.firstTime&&doneInfo.nextMission)
+      extra=" Has desbloqueado la siguiente misión: "+doneInfo.nextMission+".";
     $("winText").textContent="Has abierto las "+G.gates.length+" puertas de "+G.world.subject+
-      " y te quedan "+G.hearts+" corazón(es). Bonus: +"+bonus+" estrellas ★";
+      " y te quedan "+G.hearts+" corazón(es). Bonus: +"+bonus+" estrellas ★."+extra+
+      " Tu progreso ha quedado guardado.";
     $("winOverlay").hidden=false;
     setFeedback("🏆 ¡Nivel superado!","good");
   }
