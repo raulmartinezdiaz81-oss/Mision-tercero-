@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Misión Tercero — Juegos de 3º de Primaria</title>
+<meta name="description" content="Misión Tercero: juegos educativos para cualquier niño o niña de 3º de Primaria. Matemáticas, Lengua, English, Valencià y Conocimiento del Medio, con misiones, estrellas y retos.">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0b1026">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<div class="stars" aria-hidden="true"></div>
+<div class="shooting" aria-hidden="true"></div>
+
+<header class="hero">
+  <div class="hero-text">
+    <p class="eyebrow">🚀 MISIÓN · 3º DE PRIMARIA · 2030</p>
+    <h1>Misión <span>Tercero</span></h1>
+    <p class="subtitle">Aprende jugando: 5 mundos, 25 misiones y juegos que enganchan. Sin nombre propio, para cualquier niño o niña de tercero.</p>
+    <div class="hero-stats">
+      <div class="stat"><strong id="totalStars">0</strong><span>⭐ estrellas</span></div>
+      <div class="stat"><strong id="totalMissions">0/25</strong><span>misiones</span></div>
+      <div class="stat"><strong id="totalPoints">0</strong><span>puntos</span></div>
+    </div>
+    <div class="hero-actions">
+      <button class="btn primary" id="btnContinue">▶ Seguir la misión</button>
+      <button class="btn ghost" id="btnSound">🔊 Sonido: sí</button>
+    </div>
+    <p class="level-line">Nivel <strong id="levelName">Explorador novato</strong> · <span id="levelBarText"></span></p>
+    <div class="level-bar"><div id="levelBar"></div></div>
+  </div>
+  <div class="hero-mascot" aria-hidden="true">
+    <div class="portal-ring"></div>
+    <div class="fox">🦊</div>
+    <p class="mascot-say">¡Hola, explorador! Elige un mundo y a por las estrellas. ⭐</p>
+  </div>
+</header>
+
+<main>
+  <section class="map-section">
+    <h2>🗺️ Mapa de mundos</h2>
+    <p class="section-sub">Toca un mundo para ver sus misiones. Completa una misión para ganar estrellas.</p>
+    <div class="worlds" id="worlds"></div>
+  </section>
+
+  <section class="missions-section">
+    <h2 id="missionsTitle">🎯 Misiones</h2>
+    <p class="section-sub" id="missionsSub">Elige un mundo del mapa.</p>
+    <div class="missions" id="missions"></div>
+  </section>
+
+  <section class="games-section">
+    <h2>🎮 Todos los juegos</h2>
+    <p class="section-sub">Cada juego es un archivo propio en <code>js/games/</code>, así la app crece sin romperse.</p>
+    <div class="games-grid" id="gamesGrid"></div>
+  </section>
+
+  <section class="howto">
+    <h2>🧑‍🚀 Cómo se juega</h2>
+    <ol>
+      <li>Elige un <strong>mundo</strong> (una asignatura).</li>
+      <li>Completa sus <strong>misiones</strong> jugando: cada acierto suma puntos y cada misión superada, estrellas.</li>
+      <li>Sube de <strong>nivel</strong>: Explorador novato → Cazador de estrellas → Héroe de tercero → Leyenda de la misión.</li>
+      <li>¿Quieres añadir un juego? Mira el <strong>README.md</strong>: un archivo por juego, una misión por línea.</li>
+    </ol>
+  </section>
+</main>
+
+<footer>
+  <p>Misión Tercero · Juegos educativos para 3º de Primaria · Hecho para aprender jugando 🚀</p>
+  <p class="small">Tablas del 1 al 10 · Sumas y restas · Lengua · English · Valencià · Animales y medio</p>
+</footer>
+
+<!-- Game modal -->
+<div class="modal" id="gameModal" hidden>
+  <div class="modal-card">
+    <div class="modal-head">
+      <h3 id="gameTitle">Juego</h3>
+      <button class="btn close" id="btnCloseGame" aria-label="Cerrar juego">✕</button>
+    </div>
+    <div class="game-meta">
+      <span id="gameScore">Puntos: 0</span>
+      <span id="gameRound">Ronda 1/10</span>
+      <span id="gameLives">❤️❤️❤️</span>
+    </div>
+    <div class="game-area" id="gameArea"></div>
+    <div class="game-foot">
+      <button class="btn primary" id="btnRestartGame">↻ Repetir</button>
+      <button class="btn ghost" id="btnExitGame">Salir al mapa</button>
+    </div>
+  </div>
+</div>
+
+<div class="confetti" id="confetti" aria-hidden="true"></div>
+<div class="toast" id="toast" hidden></div>
+
+<script src="js/data.js"></script>
+<script src="js/games/meteoritos.js"></script>
+<script src="js/games/memory-english.js"></script>
+<script src="js/games/clasifica.js"></script>
+<script src="js/games/cofre.js"></script>
+<script src="js/games/sumas-restas.js"></script>
+<script src="js/games/quiz.js"></script>
+<script src="js/games/valencia.js"></script>
+<script src="js/games/english-words.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

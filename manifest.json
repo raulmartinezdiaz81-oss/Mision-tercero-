@@ -1,0 +1,10 @@
+{
+  "background_color": "#0b1026",
+  "description": "Juegos educativos para 3º de Primaria: matemáticas, lengua, inglés, valenciano y conocimiento del medio.",
+  "display": "standalone",
+  "lang": "es",
+  "name": "Misión Tercero",
+  "short_name": "Misión Tercero",
+  "start_url": "index.html",
+  "theme_color": "#0b1026"
+}
